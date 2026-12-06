@@ -546,6 +546,16 @@ function Page:Text(value, size, color)
 	})
 end
 
+-- Text for page:Text that opens page key when clicked, in gold. Plain label when this window has
+-- no such page.
+function Page:PageLink(key, label)
+	if not self.window:PageDef(key) then
+		return label
+	end
+	local g = C.gold
+	return ("|Hforeverkit:%s|h|cff%02x%02x%02x%s|r|h"):format(key, g[1] * 255, g[2] * 255, g[3] * 255, label)
+end
+
 -- A row of flat buttons, wrapping to a second line when the page is narrow.
 -- defs = { { label, width, onClick }, ... }.
 function Page:Buttons(defs)
@@ -797,6 +807,15 @@ function Window:NewPage(def)
 	local content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(W - NAV_W - 2 * PAD, 10)
 	scroll:SetScrollChild(content)
+	-- Links made by page:PageLink open their page.
+	content:EnableMouse(true)
+	content:SetHyperlinksEnabled(true)
+	content:SetScript("OnHyperlinkClick", function(_, link)
+		local key = type(link) == "string" and link:match("^foreverkit:(.+)$")
+		if key and self:PageDef(key) then
+			self:Select(key)
+		end
+	end)
 	local page = setmetatable({ def = def, items = {}, scroll = scroll, content = content, window = self,
 		db = def.db or self.db }, Page)
 	scroll:SetScript("OnSizeChanged", function(_, width)
