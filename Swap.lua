@@ -338,7 +338,7 @@ local function BuildFrame()
 		frame:SetBackdropColor(0.05, 0.05, 0.05, 0.92)
 		frame:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
 	end
-	frame:SetFrameStrata("DIALOG")
+	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (DIALOG) when previewed from it
 	frame:SetToplevel(true)
 	frame:SetMovable(true)
 	frame:EnableMouse(true)
@@ -575,6 +575,7 @@ function Pack.Offer(slot)
 	state.loot, state.choices, state.selected = loot, choices, Pack.DefaultPick(loot, choices)
 	Render()
 	frame:Show()
+	frame:Raise()
 	return true
 end
 
@@ -590,6 +591,7 @@ function Pack.MakeRoom()
 	state.selected = Pack.DefaultPick(room, state.choices)
 	Render()
 	frame:Show()
+	frame:Raise()
 end
 
 -- Shows the window as it would look, using the most valuable item in your bags as the loot.
@@ -620,6 +622,7 @@ function Pack.Preview()
 	state.selected = Pack.DefaultPick(best, state.choices)
 	Render()
 	frame:Show()
+	frame:Raise()
 end
 
 -- The Cancel button: closes the window, and the game's loot window with it when the window was
