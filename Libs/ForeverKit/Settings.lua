@@ -1,10 +1,11 @@
--- ForeverKit settings window: one window with a header, a left nav, pages and a footer, drawn
+-- ForeverKit settings window: a left column (logo on top, nav under it) and a right side with a
+-- page header (title and subtitle of the page showing), the page and a footer, drawn
 -- with flat textures (check mark, chevron, close X, slider dot and fade in the kit's media).
 --
 --   local S = Kit.NewSettings({
 --     name = "MyAddonSettings",           -- global frame name (Escape closes it)
 --     db = function() return db end,      -- where size, spot and last page are saved
---     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" },
+--     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" }, -- fitted to the left column
 --     pages = { { group = "Label", power = { get, set } }, { key, label, subtitle, build, db }, ... },
 --     footer = { { "Label", width, onClick, group = groupDef }, ... },  -- off with its group
 --     headerHeight = 92,                  -- optional
@@ -28,10 +29,12 @@ if not Kit then
 	return
 end
 
-local W, H = 760, 570
-local MIN_W, MIN_H, MAX_W, MAX_H = 640, 520, 1200, 900
-local HEADER_H, NAV_W, FOOTER_H = 92, 180, 48 -- HEADER_H: the default; opts.headerHeight changes it
-local ROW_H, PAD = 34, 20
+local W, H = 780, 560
+local MIN_W, MIN_H, MAX_W, MAX_H = 660, 500, 1200, 900
+local HEADER_H, NAV_W, FOOTER_H = 92, 220, 46 -- HEADER_H: the default; opts.headerHeight changes it
+local ROW_H, PAD = 30, 20
+-- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
+local F = { title = 20, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
 
 -- Colors: dark leather, gold trim, toxic green accent.
 local C = {
@@ -121,7 +124,7 @@ local function FlatButton(parent, label, width, onClick)
 	b:SetSize(width, 26)
 	Tex(b, C.panel):SetAllPoints()
 	local paint = Outline(b, C.border)
-	b.label = Text(b, 12, C.text)
+	b.label = Text(b, F.button, C.text)
 	b.label:SetPoint("CENTER")
 	b.label:SetText(label)
 	b:SetScript("OnEnter", function()
@@ -355,7 +358,7 @@ end
 
 -- A section heading: small gold capitals over a thin line.
 function Page:Section(label)
-	local fs = Text(self.content, 11, C.gold)
+	local fs = Text(self.content, F.section, C.gold)
 	fs:SetText(label:upper())
 	local line = Tex(self.content, C.line, "ARTWORK")
 	line:SetHeight(1)
@@ -389,12 +392,12 @@ function Page:Row(label, note, make)
 	r:SetScript("OnLeave", function()
 		hover:Hide()
 	end)
-	r.label = Text(r, 13, C.text)
+	r.label = Text(r, F.label, C.text)
 	r.label:SetWordWrap(true)
 	r.label:SetText(label)
 	r.note = false
 	if note then
-		r.note = Text(r, 11, C.dim)
+		r.note = Text(r, F.note, C.dim)
 		r.note:SetWordWrap(true)
 		r.note:SetText(note)
 	end
@@ -421,7 +424,7 @@ function Page:Row(label, note, make)
 				r.note:SetWidth(textW)
 				block = block + 2 + HeightOf(r.note)
 			end
-			local h = math.max(ROW_H, block + 12)
+			local h = math.max(ROW_H, block + 10)
 			r:SetHeight(h)
 			local top = math.floor((h - block) / 2)
 			r.label:ClearAllPoints()
@@ -630,7 +633,7 @@ function Page:ItemList(opts)
 		r.icon = r:CreateTexture(nil, "ARTWORK")
 		r.icon:SetSize(20, 20)
 		r.icon:SetPoint("LEFT", 8, 0)
-		r.name = Text(r, 13, C.text)
+		r.name = Text(r, F.label, C.text)
 		r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
 		r.name:SetWordWrap(false)
 		r.remove = FlatButton(r, "Remove", 76, function()
@@ -643,7 +646,7 @@ function Page:ItemList(opts)
 		end)
 		r.remove:SetHeight(22)
 		r.remove:SetPoint("RIGHT", -6, 0)
-		r.was = Text(r, 11, C.dim)
+		r.was = Text(r, F.note, C.dim)
 		r.was:SetJustifyH("RIGHT")
 		r.was:SetPoint("RIGHT", r.remove, "LEFT", -10, 0)
 		r.was:SetWordWrap(false)
@@ -789,7 +792,7 @@ end
 -- A new, empty page: a scroll frame in the window body.
 function Window:NewPage(def)
 	local scroll = CreateFrame("ScrollFrame", nil, self.frame.body)
-	scroll:SetPoint("TOPLEFT", PAD, -12)
+	scroll:SetPoint("TOPLEFT", PAD, -14)
 	scroll:SetPoint("BOTTOMRIGHT", -PAD, 8)
 	local content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(W - NAV_W - 2 * PAD, 10)
@@ -851,7 +854,7 @@ end
 -- One nav button at y (pixels from the top of the nav).
 function Window:NavButton(nav, def, y)
 	local b = CreateFrame("Button", nil, nav)
-	b:SetHeight(36)
+	b:SetHeight(30)
 	b:SetPoint("TOPLEFT", 0, -y)
 	b:SetPoint("TOPRIGHT", -1, -y)
 	local sel = Fade(b, { C.accent[1], C.accent[2], C.accent[3], 0.45 })
@@ -873,7 +876,7 @@ function Window:NavButton(nav, def, y)
 	end
 	Fit()
 	b:SetScript("OnSizeChanged", Fit)
-	local label = Text(b, 14, C.text)
+	local label = Text(b, F.nav, C.text)
 	label:SetPoint("LEFT", 18, 0)
 	label:SetText(def.label)
 	-- Selected: green fade, bar and gold text. A page whose group is off reads dim.
@@ -896,64 +899,87 @@ function Window:NavButton(nav, def, y)
 	self.navButtons[def.key] = b
 end
 
--- The header: drag handle, background fading in from the left, the banner or name, a quiet
--- close X.
-function Window:CreateHeader()
+-- Moves the window by dragging frame, saving where it ends up.
+function Window:DragBy(frame)
 	local win = self.frame
-	local header = CreateFrame("Frame", nil, win)
-	header:SetPoint("TOPLEFT")
-	header:SetPoint("TOPRIGHT")
-	header:SetHeight(self.headerH)
-	header:EnableMouse(true)
-	header:RegisterForDrag("LeftButton")
-	header:SetScript("OnDragStart", function()
+	frame:EnableMouse(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", function()
 		win:StartMoving()
 	end)
-	header:SetScript("OnDragStop", function()
+	frame:SetScript("OnDragStop", function()
 		win:StopMovingOrSizing()
 		Kit.SavePoint(self.db(), win, "settingsPoint")
 	end)
-	-- 20% on the left, fading to solid a third of the way across.
+end
+
+-- The logo block at the top of the left column: drag handle, background fading in from the
+-- left, the banner (fitted to the column) or name.
+function Window:CreateLogo()
+	local win = self.frame
+	local logo = CreateFrame("Frame", nil, win)
+	logo:SetPoint("TOPLEFT")
+	logo:SetSize(NAV_W, self.headerH)
+	self:DragBy(logo)
+	-- 20% on the left, solid at the column's edge.
 	local p = C.panel
-	local fade = Tex(header, { 1, 1, 1, 1 })
-	fade:SetPoint("TOPLEFT")
-	fade:SetPoint("BOTTOMLEFT")
+	local fade = Tex(logo, { 1, 1, 1, 1 })
+	fade:SetAllPoints()
 	if fade.SetGradient and _G.CreateColor then
 		fade:SetGradient("HORIZONTAL", _G.CreateColor(p[1], p[2], p[3], 0.2), _G.CreateColor(p[1], p[2], p[3], 1))
 	else
 		fade:SetColorTexture(p[1], p[2], p[3], 0.2)
 	end
-	local solid = Tex(header, p)
-	solid:SetPoint("TOPLEFT", fade, "TOPRIGHT")
-	solid:SetPoint("BOTTOMRIGHT")
-	-- Keeps the fade at a third of the header's width.
-	local function Fit()
-		fade:SetWidth(WidthOf(header, W) / 3)
+	local line = Tex(logo, C.gold, "ARTWORK")
+	line:SetHeight(1)
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT", -1, 0)
+	line:SetAlpha(0.5)
+	-- The column's edge runs the full height, logo included.
+	local edge = Tex(logo, C.line, "ARTWORK")
+	edge:SetWidth(1)
+	edge:SetPoint("TOPRIGHT")
+	edge:SetPoint("BOTTOMRIGHT")
+	local h = self.header or {}
+	if h.texture then
+		-- The picture sits in the top-left width x height of a texW x texH texture.
+		local tw, th = h.texWidth or 512, h.texHeight or 256
+		local x = h.x or 6
+		local banner = logo:CreateTexture(nil, "ARTWORK")
+		banner:SetTexture(h.texture)
+		banner:SetTexCoord(0, h.width / tw, 0, h.height / th)
+		local bh = math.min(self.headerH - (h.margin or 6), h.height, (NAV_W - 2 * x) * h.height / h.width)
+		banner:SetSize(bh * h.width / h.height, bh)
+		banner:SetPoint("CENTER", 0, 0)
+		win.banner = banner
+	else
+		local name = Text(logo, 24, C.gold)
+		name:SetPoint("CENTER")
+		name:SetText(h.text or "")
+		win.banner = name
 	end
-	Fit()
-	header:SetScript("OnSizeChanged", Fit)
+end
+
+-- The page header, right of the logo: drag handle, the page's title and subtitle (set by
+-- Select), a quiet close X.
+function Window:CreateHeader()
+	local win = self.frame
+	local header = CreateFrame("Frame", nil, win)
+	header:SetPoint("TOPLEFT", NAV_W, 0)
+	header:SetPoint("TOPRIGHT")
+	header:SetHeight(self.headerH)
+	self:DragBy(header)
+	Tex(header, C.panel):SetAllPoints()
 	local line = Tex(header, C.gold, "ARTWORK")
 	line:SetHeight(1)
 	line:SetPoint("BOTTOMLEFT")
 	line:SetPoint("BOTTOMRIGHT")
 	line:SetAlpha(0.5)
-	local h = self.header or {}
-	if h.texture then
-		-- The picture sits in the top-left width x height of a texW x texH texture.
-		local tw, th = h.texWidth or 512, h.texHeight or 256
-		local banner = header:CreateTexture(nil, "ARTWORK")
-		banner:SetTexture(h.texture)
-		banner:SetTexCoord(0, h.width / tw, 0, h.height / th)
-		local bh = math.min(self.headerH - (h.margin or 6), h.height)
-		banner:SetSize(bh * h.width / h.height, bh)
-		banner:SetPoint("LEFT", h.x or 6, 0)
-		win.banner = banner
-	else
-		local name = Text(header, 28, C.gold)
-		name:SetPoint("LEFT", 24, 0)
-		name:SetText(h.text or "")
-		win.banner = name
-	end
+	-- Title and subtitle, centred as a block in the header.
+	win.title = Text(header, F.title, C.text)
+	win.title:SetPoint("BOTTOMLEFT", header, "LEFT", PAD + 4, 2)
+	win.subtitle = Text(header, F.subtitle, C.dim)
+	win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
 	local close = CreateFrame("Button", nil, header)
 	close:SetSize(28, 28)
 	close:SetPoint("RIGHT", -12, 0)
@@ -977,8 +1003,8 @@ end
 -- the nav and the page showing reload (greyed out while off).
 function Window:PowerButton(nav, def, y)
 	local b = CreateFrame("Button", nil, nav)
-	b:SetSize(22, 22)
-	b:SetPoint("TOPRIGHT", -10, -y)
+	b:SetSize(20, 20)
+	b:SetPoint("TOPRIGHT", -12, -y)
 	local icon = b:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(Kit.MEDIA .. "power")
 	icon:SetAllPoints()
@@ -1012,7 +1038,7 @@ function Window:PowerButton(nav, def, y)
 	return b
 end
 
--- The left nav: a group label over each group's pages.
+-- The left nav, under the logo: a group label over each group's pages.
 function Window:CreateNav()
 	local nav = CreateFrame("Frame", nil, self.frame)
 	nav:SetPoint("TOPLEFT", 0, -self.headerH)
@@ -1023,19 +1049,19 @@ function Window:CreateNav()
 	line:SetWidth(1)
 	line:SetPoint("TOPRIGHT")
 	line:SetPoint("BOTTOMRIGHT")
-	local y = 8
+	local y = 6
 	for _, def in ipairs(self.defs) do
 		if def.group then
-			local fs = Text(nav, 13, C.gold)
+			local fs = Text(nav, F.heading, C.gold)
 			fs:SetText(def.group)
-			fs:SetPoint("TOPLEFT", 18, -(y + 14))
+			fs:SetPoint("TOPLEFT", 18, -(y + 12))
 			if def.power then
-				self:PowerButton(nav, def, y + 10).heading = fs
+				self:PowerButton(nav, def, y + 8).heading = fs
 			end
-			y = y + 34
+			y = y + 32
 		else
 			self:NavButton(nav, def, y)
-			y = y + 38
+			y = y + 31
 		end
 	end
 end
@@ -1129,19 +1155,16 @@ function Window:Create()
 	if name then
 		table.insert(UISpecialFrames, name)
 	end
-	-- The body background starts below the header, so the header's fade shows the game behind.
+	-- The background starts below the logo block, so the logo's fade shows the game behind.
 	local bg = Tex(win, C.bg)
 	bg:SetPoint("TOPLEFT", 0, -self.headerH)
 	bg:SetPoint("BOTTOMRIGHT")
 	Outline(win, C.border)
+	self:CreateLogo()
 	self:CreateHeader()
 	self:CreateNav()
-	win.title = Text(win, 20, C.text)
-	win.title:SetPoint("TOPLEFT", NAV_W + PAD, -(self.headerH + 16))
-	win.subtitle = Text(win, 12, C.dim)
-	win.subtitle:SetPoint("TOPLEFT", win.title, "BOTTOMLEFT", 0, -6)
 	win.body = CreateFrame("Frame", nil, win)
-	win.body:SetPoint("TOPLEFT", NAV_W, -(self.headerH + 62))
+	win.body:SetPoint("TOPLEFT", NAV_W, -self.headerH)
 	win.body:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
 	self:CreateGrip(self:CreateFooter())
 	win:SetScript("OnShow", function()
