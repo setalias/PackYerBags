@@ -226,6 +226,11 @@ local function Install(state)
 	end
 	_G.UIParent = NewFrame("Frame", "UIParent")
 	_G.UISpecialFrames = {}
+	-- The AddOn Compartment: entries added with RegisterAddon land in .entries.
+	_G.AddonCompartmentFrame = { entries = {} }
+	function _G.AddonCompartmentFrame:RegisterAddon(data)
+		self.entries[#self.entries + 1] = data
+	end
 	_G.SlashCmdList = {}
 	_G.InCombatLockdown = function()
 		return state.combat

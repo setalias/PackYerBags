@@ -32,7 +32,17 @@ end
 
 -- Opens PackYerBags' settings window, on page key or the last page shown.
 function PYB.OpenSettings(key)
+	if PYB.Hosted() then
+		_G.BagsNastyAPI.OpenSettings(key or "swap")
+		return
+	end
 	PYB.Settings():Open(key)
+end
+
+-- True when BagsNasty (2.0.1 or later) shows PackYerBags in its own window and minimap button,
+-- so the standalone addon adds no second icon, compartment entry or window of its own.
+function PYB.Hosted()
+	return PYB.standalone and type(_G.BagsNastyAPI) == "table" and type(_G.BagsNastyAPI.OpenSettings) == "function"
 end
 
 local textWindow
@@ -74,27 +84,32 @@ function PYB.UpdateMinimap()
 	end
 end
 
--- AddOn Compartment entry (named in the standalone TOC).
+-- The AddOn Compartment entry, added at start (not in the TOC) so it can be left out when
+-- BagsNasty hosts PackYerBags.
+function PYB.AddCompartment()
+	local compartment = _G.AddonCompartmentFrame
+	if not (compartment and compartment.RegisterAddon) then
+		return
+	end
+	compartment:RegisterAddon({
+		text = PYB.NAME,
+		icon = PYB.ICON,
+		func = function(_, input)
+			Click(input and input.buttonName)
+		end,
+		funcOnEnter = function(button)
+			GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+			FillTooltip(GameTooltip)
+			GameTooltip:Show()
+		end,
+		funcOnLeave = function()
+			GameTooltip:Hide()
+		end,
+	})
+	PYB.compartment = true
+end
+
 if PYB.standalone then
-	-- AddOn Compartment click: same as the minimap button.
-	function PackYerBags_OnCompartmentClick(_, button)
-		if PYB.running then
-			Click(button)
-		end
-	end
-
-	-- AddOn Compartment hover.
-	function PackYerBags_OnCompartmentEnter(_, frame)
-		GameTooltip:SetOwner(frame, "ANCHOR_LEFT")
-		FillTooltip(GameTooltip)
-		GameTooltip:Show()
-	end
-
-	-- AddOn Compartment hover ends.
-	function PackYerBags_OnCompartmentLeave()
-		GameTooltip:Hide()
-	end
-
 	-- Key Bindings > AddOns > PackYerBags (Bindings.xml). A key press counts as the player's own
 	-- action, like the button.
 	BINDING_HEADER_PACKYERBAGS = "PackYerBags"
@@ -174,6 +189,10 @@ PYB.COMMANDS = {
 	end,
 	log = PYB.ShowLog,
 	minimap = function()
+		if PYB.Hosted() then
+			PYB.Print("BagsNasty's minimap button opens PackYerBags.")
+			return
+		end
 		PYB.db.minimapHide = not PYB.db.minimapHide
 		PYB.UpdateMinimap()
 		PYB.Changed()
@@ -201,12 +220,16 @@ function PYB.SetupOptions()
 	SLASH_PACKYERBAGS1 = "/pyb"
 	SLASH_PACKYERBAGS2 = "/packyerbags"
 	SlashCmdList.PACKYERBAGS = PYB.Command
-	if not PYB.standalone then
-		return -- bundled: BagsNasty's minimap button and options page cover it
+	if not PYB.standalone or PYB.Hosted() then
+		return -- BagsNasty's window, minimap button and options page cover it
 	end
 	local ok, err = pcall(PYB.CreateAddOnsPage)
 	if not ok then
 		PYB.Fault("options: " .. tostring(err))
+	end
+	ok, err = pcall(PYB.AddCompartment)
+	if not ok then
+		PYB.Fault("compartment: " .. tostring(err))
 	end
 	ok, err = pcall(function()
 		PYB.minimap = Kit.NewMinimapButton({
