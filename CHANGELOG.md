@@ -1,7 +1,5 @@
 # Changelog
 
-## Unreleased
-
 ## 1.0.0
 
 PackYerBags on its own: the full-bags loot swap from BagsNasty, now its own addon. BagsNasty keeps bundling it.
@@ -10,6 +8,6 @@ PackYerBags on its own: the full-bags loot swap from BagsNasty, now its own addo
 - Bags full while looting? A small window shows the loot and the three cheapest items in your bags you allow it to offer, with their values. Press Delete & Loot to swap, or Cancel (which closes the loot window too). Nothing is deleted without that press.
 - Choose what can be offered: gear by quality (grey and white on, green and blue off, never epic or better), gear only in dungeons and raids, trade goods and cooking, white consumables, and junk. Never Pawn upgrades, equipment set pieces, looks you haven't collected, or materials that still give skill points.
 - Loot a quest needs or a Pawn upgrade always gets a pick. Click the loot to switch items. Right-click an item to never offer it again. Frees a slot when a quest reward, mail or purchase won't fit.
-- Its own settings window (`/pyb`, the minimap button, the AddOn Compartment or Options > AddOns > PackYerBags), its own log (`/pyb log`) and a Delete & Loot key binding.
-- With BagsNasty installed: its Sell and Trash items can be offered, its Always keep items never are.
+- Its own settings window (`/pyb`, the minimap button, the AddOn Compartment or Options > AddOns > PackYerBags) with a power button that turns all of it off, its own log (`/pyb log`) and a Delete & Loot key binding.
+- With BagsNasty installed: its Sell and Trash items can be offered, its Always keep items never are, and BagsNasty's minimap button and settings window cover PackYerBags too (one icon). Needs BagsNasty 2.0.1 or later for the one icon.
 - Your Pack Yer Bags settings and never-offer list come over from BagsNasty the first time.
