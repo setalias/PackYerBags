@@ -7,7 +7,12 @@
 # Usage: tools/sync-to-bagsnasty.sh ../bagsnasty
 set -eu
 BN=${1:?usage: tools/sync-to-bagsnasty.sh <bagsnasty checkout>}
+BN=$(cd "$BN" && pwd) # absolute, before the cd below
 cd "$(dirname "$0")/.."
+if [ "$BN" = "$(pwd)" ]; then
+  echo "give the BagsNasty checkout, not this one" >&2
+  exit 1
+fi
 if [ -n "$(git status --porcelain -- Libs Core.lua Rules.lua Swap.lua Pages.lua Options.lua media)" ]; then
   echo "commit PackYerBags first: SOURCE must name a commit" >&2
   exit 1
