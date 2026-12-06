@@ -25,7 +25,7 @@ function TextWindow:Build()
 	self.frame = frame
 	frame:SetSize(WIDTH, HEIGHT)
 	frame:SetPoint("CENTER")
-	frame:SetFrameStrata("HIGH")
+	frame:SetFrameStrata("DIALOG") -- as the settings window; Raise() on Show puts it on top
 	frame:SetToplevel(true)
 	frame:SetMovable(true)
 	frame:EnableMouse(true)
@@ -86,6 +86,7 @@ function TextWindow:Show(title, text)
 	frame.text = text
 	frame.box:SetText(text)
 	frame:Show()
+	frame:Raise()
 	frame.box:SetFocus()
 	frame.box:SetCursorPosition(0)
 	frame.box:HighlightText()
