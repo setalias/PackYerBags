@@ -89,12 +89,12 @@ test("every file in the TOC exists and loads", function()
 	ok(Kit().NewSettings and Kit().SlotItem and Kit().NewTextWindow and Kit().NewMinimapButton, "kit loaded")
 end)
 
-test("TOC: Forever's interface, its own saved variables, CurseForge id, compartment", function()
+test("TOC: Forever's interface, its own saved variables, CurseForge id, compartment added at start", function()
 	local toc = io.open("PackYerBags.toc"):read("*a")
 	has(toc, "## Interface: 16001")
 	has(toc, "## SavedVariables: PackYerBagsDB")
 	has(toc, "## X-Curse-Project-ID: 1856462")
-	has(toc, "## AddonCompartmentFunc: PackYerBags_OnCompartmentClick")
+	hasnt(toc, "AddonCompartmentFunc", "registered at start, so BagsNasty can host it instead")
 end)
 
 test("nothing starts before login; at login it publishes itself and /pyb", function()
@@ -290,10 +290,30 @@ test("the minimap button and the compartment: left-click settings, right-click p
 	ok(ns.PYB.settings:IsShown(), "settings")
 	b.scripts.OnClick(b, "LeftButton")
 	ok(not ns.PYB.settings:IsShown(), "again closes")
-	_G.PackYerBags_OnCompartmentClick(nil, "RightButton")
+	local entries = _G.AddonCompartmentFrame.entries
+	eq(#entries, 1, "one compartment entry")
+	eq(entries[1].text, "PackYerBags")
+	entries[1].func(nil, { buttonName = "RightButton" })
 	ok(ns.PYB.IsShown(), "preview")
 	ok(ns.PYB.state.preview, "it is a preview")
 	ok(ns.PYB.addOnsButton, "Options > AddOns page")
+end)
+
+test("with BagsNasty hosting it: no second minimap button, compartment entry or window", function()
+	local state = Mock.DefaultState()
+	local opened = {}
+	state.loadedAddons = { BagsNasty = true }
+	state.bagsNastyAPI = { OpenSettings = function(key) opened[#opened + 1] = key end }
+	_G.PackYerBagsMinimapButton = nil -- left by earlier tests
+	local ns = Mock.Login(state)
+	ok(ns.PYB.Hosted(), "hosted")
+	eq(_G.PackYerBagsMinimapButton, nil, "no minimap button")
+	eq(#_G.AddonCompartmentFrame.entries, 0, "no compartment entry")
+	SlashCmdList.PACKYERBAGS("")
+	eq(opened[1], "swap", "/pyb opens BagsNasty's window on the Swap page")
+	eq(ns.PYB.settings, nil, "no window of its own")
+	SlashCmdList.PACKYERBAGS("minimap")
+	ok(chatHas("BagsNasty's minimap button"), "explains the one button")
 end)
 
 test("the log keeps the last 500 lines, once per repeat, plain text", function()
