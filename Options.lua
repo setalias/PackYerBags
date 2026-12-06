@@ -39,7 +39,7 @@ function PYB.OpenSettings(key)
 	PYB.Settings():Open(key)
 end
 
--- True when BagsNasty (2.0.1 or later) shows PackYerBags in its own window and minimap button,
+-- True when BagsNasty (2.1.0 or later) shows PackYerBags in its own window and minimap button,
 -- so the standalone addon adds no second icon, compartment entry or window of its own.
 function PYB.Hosted()
 	return PYB.standalone and type(_G.BagsNastyAPI) == "table" and type(_G.BagsNastyAPI.OpenSettings) == "function"
