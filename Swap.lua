@@ -741,14 +741,14 @@ end
 
 -- The game's loot window (LootFrame, "Items"): drag it by its title or edges and it opens there
 -- every time after, also with "Open loot window at mouse" on. The setting "Drag the game's loot
--- window" turns it off; then the game places it again (Edit Mode or at the mouse).
+-- window" (or PackYerBags switched off) turns it off; then the game places it again.
 function Pack.SetupLootWindow()
 	local lf = _G.LootFrame
 	if type(lf) ~= "table" or type(lf.HookScript) ~= "function" or type(hooksecurefunc) ~= "function" then
 		return
 	end
 	local function On()
-		return PYB.db and PYB.db.lootMove ~= false
+		return Pack.Enabled() and PYB.db.lootMove ~= false
 	end
 	lf:SetMovable(true)
 	lf:RegisterForDrag("LeftButton")

@@ -181,6 +181,15 @@ function PYB.Fault(text)
 	PYB.Log("Error: " .. text)
 end
 
+-- Turns all of PackYerBags on or off: the swap window and the loot window dragging.
+function PYB.SetEnabled(on)
+	PYB.db.enabled = on and true or false
+	if not on and PYB.Close then
+		PYB.Close()
+	end
+	PYB.Changed()
+end
+
 -- Listeners told when a setting changes, so open settings windows reload (PYB.Changed).
 PYB.watchers = PYB.watchers or {}
 

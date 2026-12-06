@@ -149,11 +149,7 @@ end
 -- /pyb on|off: offer swaps or not.
 local function Toggle(arg)
 	if arg == "on" or arg == "off" then
-		PYB.db.enabled = arg == "on"
-		if arg == "off" then
-			Pack.Close()
-		end
-		PYB.Changed()
+		PYB.SetEnabled(arg == "on")
 	end
 	PYB.Print(("swaps are %s. /pyb on|off changes it."):format(Pack.Enabled() and "on" or "off"))
 end

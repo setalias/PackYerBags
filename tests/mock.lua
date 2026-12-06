@@ -120,6 +120,16 @@ local function NewFrame(kind, name)
 	function f:IsVisible()
 		return self.shown
 	end
+	function f:SetAlpha(a)
+		self.alpha = a
+	end
+	function f:SetShown(on)
+		if on then
+			self:Show()
+		else
+			self.shown = false
+		end
+	end
 	function f:SetEnabled(on)
 		self.enabled = on and true or false
 	end
