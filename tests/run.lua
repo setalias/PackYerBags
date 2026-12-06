@@ -221,7 +221,7 @@ end)
 
 -- ---------------------------------------------------------------- options
 
-test("settings window: every page builds, Preview swap in the footer, Escape closes it", function()
+test("settings window: every page builds, Preview swap on the Swap page, Escape closes it", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 2589, 1, { name = "Linen Cloth", quality = 1, sellPrice = 13, classID = 7 })
 	local ns = Mock.Login(state)
@@ -241,7 +241,12 @@ test("settings window: every page builds, Preview swap in the footer, Escape clo
 		found = found or name == "PackYerBagsSettings"
 	end
 	ok(found, "Escape closes it")
-	eq(S.frame.footerButtons[1].label.text, "Preview swap")
+	eq(#S.frame.footerButtons, 0, "only Close in the footer")
+	local preview
+	for _, it in ipairs(S.pages.swap.items) do
+		preview = preview or (rawget(it, "buttons") and it.buttons[1])
+	end
+	eq(preview and preview.label.text, "Preview swap", "Preview swap on the Swap page")
 	eq(ns.PYB.db.settingsPage, "general", "remembers the page")
 end)
 
@@ -647,7 +652,6 @@ test("Settings: checkboxes and the Pack Yer Bags window size slider", function()
 	eq(ns.PYB.db.enabled, false, "all of it off")
 	eq(S.pages.swap.blocker.shown, true, "page takes no clicks")
 	eq(rawget(S.pages.swap.content, "alpha"), 0.35, "greyed out")
-	eq(S.frame.footerButtons[1].enabled, false, "Preview swap off too")
 	has(S.frame.subtitle.text, "PackYerBags is off")
 	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
 	ok(not ns.PYB.IsShown(), "no swap window while off")

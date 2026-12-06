@@ -21,9 +21,6 @@ function PYB.Settings()
 			header = { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024, texHeight = 512,
 				margin = 4, x = 8 },
 			pages = PYB.OWN_PAGES,
-			footer = { { "Preview swap", 120, function()
-				Pack.Preview()
-			end, group = PYB.GROUP } },
 			onError = PYB.Fault,
 		})
 		PYB.watchers[#PYB.watchers + 1] = function()

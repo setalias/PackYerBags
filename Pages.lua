@@ -29,6 +29,9 @@ local function BuildSwap(page)
 		function(v)
 			return v .. "%"
 		end)
+	page:Buttons({ { "Preview swap", 120, function()
+		Pack.Preview()
+	end } })
 	page:Text(("Delete & Loot key: Key Bindings > AddOns > %s."):format(PYB.standalone and "PackYerBags" or "BagsNasty"))
 end
 
