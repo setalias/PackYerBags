@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 1.0.2
 
 Windows open on top of settings.

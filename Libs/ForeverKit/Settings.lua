@@ -6,6 +6,7 @@
 --     name = "MyAddonSettings",           -- global frame name (Escape closes it)
 --     db = function() return db end,      -- where size, spot and last page are saved
 --     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" }, -- fitted to the left column
+--                                         -- header.fadeFrom: logo background opacity at the left edge (0.2)
 --     pages = { { group = "Label", power = { get, set } }, { key, label, subtitle, build, db }, ... },
 --     footer = { { "Label", width, onClick, group = groupDef }, ... },  -- off with its group
 --     headerHeight = 92,                  -- optional
@@ -940,14 +941,15 @@ function Window:CreateLogo()
 	logo:SetPoint("TOPLEFT")
 	logo:SetSize(NAV_W, self.headerH)
 	self:DragBy(logo)
-	-- 20% on the left, solid at the column's edge.
+	-- header.fadeFrom (20% by default) on the left, solid at the column's edge.
 	local p = C.panel
+	local from = (self.header and tonumber(self.header.fadeFrom)) or 0.2 -- opacity at the left edge
 	local fade = Tex(logo, { 1, 1, 1, 1 })
 	fade:SetAllPoints()
 	if fade.SetGradient and _G.CreateColor then
-		fade:SetGradient("HORIZONTAL", _G.CreateColor(p[1], p[2], p[3], 0.2), _G.CreateColor(p[1], p[2], p[3], 1))
+		fade:SetGradient("HORIZONTAL", _G.CreateColor(p[1], p[2], p[3], from), _G.CreateColor(p[1], p[2], p[3], 1))
 	else
-		fade:SetColorTexture(p[1], p[2], p[3], 0.2)
+		fade:SetColorTexture(p[1], p[2], p[3], from)
 	end
 	local line = Tex(logo, C.gold, "ARTWORK")
 	line:SetHeight(1)
