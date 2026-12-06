@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
+
+Windows open on top of settings.
 
 ### Fixed
 - The log window (`/pyb log`) and the swap window preview open on top of the settings window instead of behind it.
