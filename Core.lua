@@ -225,7 +225,7 @@ end
 
 -- True when BagsNasty (any version) is loaded.
 function PYB.HasBagsNasty()
-	return Kit.IsAddOnLoaded("BagsNasty")
+	return not PYB.standalone or Kit.IsAddOnLoaded("BagsNasty") -- the bundled copy runs inside it
 end
 
 -- BagsNasty 2.0 has its own Pack Yer Bags built in (no BagsNastyAPI yet). Two copies would
