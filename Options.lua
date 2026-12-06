@@ -23,7 +23,7 @@ function PYB.Settings()
 			pages = PYB.OWN_PAGES,
 			footer = { { "Preview swap", 120, function()
 				Pack.Preview()
-			end } },
+			end, group = PYB.GROUP } },
 			onError = PYB.Fault,
 		})
 		PYB.watchers[#PYB.watchers + 1] = function()

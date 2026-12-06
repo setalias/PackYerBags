@@ -6,7 +6,7 @@
 --     db = function() return db end,      -- where size, spot and last page are saved
 --     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" },
 --     pages = { { group = "Label", power = { get, set } }, { key, label, subtitle, build, db }, ... },
---     footer = { { "Label", width, onClick }, ... },
+--     footer = { { "Label", width, onClick, group = groupDef }, ... },  -- off with its group
 --     headerHeight = 92,                  -- optional
 --     onError = fn(text),                 -- a page that fails to build
 --   })
@@ -750,21 +750,30 @@ function Window:IsOff(def)
 	return group ~= nil and group.power ~= nil and not group.power.get()
 end
 
--- Greys out nav entries and the page showing for groups that are switched off.
+-- Brings the nav, subtitle and footer up to date for groups that are switched off: dim
+-- headings and nav labels, the page greyed out behind a click blocker, its footer buttons off.
 function Window:PaintPower()
-	for _, def in ipairs(self.defs) do
-		local b = def.key and self.navButtons[def.key]
-		if b then
-			b:SetAlpha(self:IsOff(def) and 0.4 or 1)
-		elseif def.group and self.powerButtons[def] then
-			self.powerButtons[def].Paint()
-		end
+	for k, b in pairs(self.navButtons) do
+		b.SetSelected(k == self.current)
+	end
+	for def, b in pairs(self.powerButtons) do
+		b.Paint()
+		b.heading:SetAlpha(def.power.get() and 1 or 0.45)
 	end
 	local page = self.current and self.pages[self.current]
 	if page then
 		local off = self:IsOff(page.def)
-		page.content:SetAlpha(off and 0.4 or 1)
+		page.content:SetAlpha(off and 0.35 or 1)
 		page.blocker:SetShown(off)
+		self.frame.subtitle:SetText(off
+			and (self:GroupOf(page.def).group .. " is off. Turn it on with the power button in the menu.")
+			or (page.def.subtitle or ""))
+	end
+	for i, d in ipairs(self.footer or {}) do
+		local b = self.frame.footerButtons[i]
+		local on = not d.group or not d.group.power or d.group.power.get()
+		b:SetEnabled(on)
+		b:SetAlpha(on and 1 or 0.4)
 	end
 end
 
@@ -868,11 +877,13 @@ function Window:NavButton(nav, def, y)
 	local label = Text(b, 13, C.text)
 	label:SetPoint("LEFT", 18, 0)
 	label:SetText(def.label)
+	-- Selected: green fade, bar and gold text. A page whose group is off reads dim.
 	b.SetSelected = function(on)
+		local off = self:IsOff(def)
 		sel:SetShown(on)
 		bar:SetShown(on)
-		local c = on and C.gold or C.text
-		label:SetTextColor(c[1], c[2], c[3])
+		local c = on and C.gold or (off and C.dim or C.text)
+		label:SetTextColor(c[1], c[2], c[3], off and 0.6 or 1)
 	end
 	b:SetScript("OnEnter", function()
 		hover:Show()
@@ -934,7 +945,7 @@ function Window:CreateHeader()
 		local banner = header:CreateTexture(nil, "ARTWORK")
 		banner:SetTexture(h.texture)
 		banner:SetTexCoord(0, h.width / tw, 0, h.height / th)
-		local bh = math.min(self.headerH - 6, h.height)
+		local bh = math.min(self.headerH - (h.margin or 6), h.height)
 		banner:SetSize(bh * h.width / h.height, bh)
 		banner:SetPoint("LEFT", h.x or 6, 0)
 		win.banner = banner
@@ -967,8 +978,8 @@ end
 -- the nav and the page showing reload (greyed out while off).
 function Window:PowerButton(nav, def, y)
 	local b = CreateFrame("Button", nil, nav)
-	b:SetSize(20, 20)
-	b:SetPoint("TOPRIGHT", -12, -y)
+	b:SetSize(22, 22)
+	b:SetPoint("TOPRIGHT", -10, -y)
 	local icon = b:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(Kit.MEDIA .. "power")
 	icon:SetAllPoints()
@@ -976,14 +987,15 @@ function Window:PowerButton(nav, def, y)
 	b.Paint = function()
 		local on = def.power.get() and true or false
 		local c = on and C.text or C.dim
-		icon:SetVertexColor(c[1], c[2], c[3], on and (hover and 1 or 0.85) or (hover and 0.8 or 0.45))
+		icon:SetVertexColor(c[1], c[2], c[3], on and (hover and 1 or 0.9) or (hover and 0.75 or 0.5))
+		b.on = on -- for tests
 	end
 	b:SetScript("OnEnter", function()
 		hover = true
 		b.Paint()
 		GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
-		GameTooltip:AddLine(def.group)
-		GameTooltip:AddLine(def.power.get() and "On. Click to turn it off." or "Off. Click to turn it on.", 1, 1, 1)
+		GameTooltip:AddLine(def.group .. (def.power.get() and " is on" or " is off"))
+		GameTooltip:AddLine(def.power.get() and "Click to turn it off." or "Click to turn it on.", 1, 1, 1)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function()
@@ -1017,9 +1029,9 @@ function Window:CreateNav()
 		if def.group then
 			local fs = Text(nav, 13, C.gold)
 			fs:SetText(def.group)
-			fs:SetPoint("TOPLEFT", 18, -(y + 12))
+			fs:SetPoint("TOPLEFT", 18, -(y + 14))
 			if def.power then
-				self:PowerButton(nav, def, y + 6)
+				self:PowerButton(nav, def, y + 10).heading = fs
 			end
 			y = y + 34
 		else
