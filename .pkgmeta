@@ -8,6 +8,7 @@ ignore:
   - README.md
   - tests
   - tools
+  - media/banner.png
   - CONTRIBUTING.md
   - .github
   - .luacheckrc
