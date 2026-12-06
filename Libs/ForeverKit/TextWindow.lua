@@ -25,7 +25,7 @@ function TextWindow:Build()
 	self.frame = frame
 	frame:SetSize(WIDTH, HEIGHT)
 	frame:SetPoint("CENTER")
-	frame:SetFrameStrata("DIALOG") -- as the settings window; Raise() on Show puts it on top
+	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (DIALOG), whose frames sit at high levels
 	frame:SetToplevel(true)
 	frame:SetMovable(true)
 	frame:EnableMouse(true)

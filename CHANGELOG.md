@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Fixed
-- The log window (`/pyb log`) no longer opens behind the settings window.
+- The log window (`/pyb log`) and the swap window preview open on top of the settings window instead of behind it.
 
 ## 1.0.1
 
