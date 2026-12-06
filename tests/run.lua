@@ -355,6 +355,9 @@ test("PackYerBags offers the three cheapest junk items worth less than the loot,
 	eq(rawget(swap, "pick").itemID, 802, "the swap line shows the picked bag item")
 	eq(rawget(swap, "loot").itemID, 900, "and the loot")
 	has(rawget(swap["in"].value, "text"), "3", "loot value under its icon")
+	ok(not rawget(swap.out.value, "text"):find("each"), "totals only under the icons")
+	eq(rawget(swap.out.value, "justifyH"), "RIGHT", "left value runs leftward")
+	eq(rawget(swap["in"].value, "justifyH"), "LEFT", "right value runs rightward")
 	eq(rawget(_G.PackYerBagsFrame.note, "text"), "", "no text line when an item is picked")
 end)
 
