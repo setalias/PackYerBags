@@ -18,8 +18,8 @@ function PYB.Settings()
 			db = function()
 				return PYB.db
 			end,
-			header = { texture = PYB.MEDIA .. "wordmark", width = 417, height = 78, texWidth = 512, texHeight = 128,
-				x = 14 },
+			header = { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024, texHeight = 512,
+				margin = 4, x = 8 },
 			pages = PYB.OWN_PAGES,
 			footer = { { "Preview swap", 120, function()
 				Pack.Preview()
