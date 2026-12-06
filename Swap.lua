@@ -238,7 +238,9 @@ local function ChoiceRow(i)
 	return row
 end
 
--- One side of the swap line: an icon with its value under it. Hover shows the item.
+-- One side of the swap line: an icon with its value under it. The value runs outward from the
+-- icon's outer edge (left side: right-aligned, right side: left-aligned), so the two values never
+-- meet in the middle however long they are. Hover shows the item.
 local function SwapSide(parent, anchor, x)
 	local side = CreateFrame("Button", nil, parent)
 	side:SetSize(SWAP_ICON, SWAP_ICON)
@@ -246,7 +248,10 @@ local function SwapSide(parent, anchor, x)
 	side.icon = side:CreateTexture(nil, "ARTWORK")
 	side.icon:SetAllPoints()
 	side.value = side:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	side.value:SetPoint("TOP", side, "BOTTOM", 0, -2)
+	local left = anchor == "TOPRIGHT"
+	side.value:SetPoint(left and "TOPRIGHT" or "TOPLEFT", side, left and "BOTTOMRIGHT" or "BOTTOMLEFT", 0, -2)
+	side.value:SetJustifyH(left and "RIGHT" or "LEFT")
+	side.value:SetWordWrap(false)
 	side:SetScript("OnEnter", function(self)
 		if self.ShowItem then
 			GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -291,7 +296,8 @@ end
 local function ShowSwap(pick, loot, room)
 	local swap = frame.swap
 	swap.out.icon:SetTexture(pick.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-	swap.out.value:SetText(Worth(pick))
+	-- Totals only here: the rows above already show the price each.
+	swap.out.value:SetText(Money(pick.value))
 	swap.out.ShowItem = function()
 		GameTooltip:SetBagItem(pick.bag, pick.slot)
 		GameTooltip:AddLine("Deleted", 1, 0.4, 0.4)
@@ -303,7 +309,7 @@ local function ShowSwap(pick, loot, room)
 		gain.ShowItem = nil
 	else
 		gain.icon:SetTexture(loot.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-		gain.value:SetText(Worth(loot))
+		gain.value:SetText(Money(loot.value))
 		gain.ShowItem = function()
 			if loot.slot then
 				GameTooltip:SetLootItem(loot.slot)
