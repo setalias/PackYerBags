@@ -1,0 +1,16 @@
+package-as: PackYerBags
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - README.md
+  - tests
+  - tools
+  - CONTRIBUTING.md
+  - .github
+  - .luacheckrc
+  - .editorconfig
+  - .gitattributes
+  - .gitignore

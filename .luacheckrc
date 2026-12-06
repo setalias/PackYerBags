@@ -1,0 +1,65 @@
+std = "lua51"
+max_line_length = 120
+exclude_files = { "tools/**", ".luacheckrc", "Libs/LibStub/**" }
+
+-- Globals the addon defines.
+globals = {
+	"PackYerBagsDB",
+	"PackYerBags",
+	"SLASH_PACKYERBAGS1",
+	"SLASH_PACKYERBAGS2",
+	"SlashCmdList",
+	"PackYerBags_OnCompartmentClick",
+	"PackYerBags_OnCompartmentEnter",
+	"PackYerBags_OnCompartmentLeave",
+	"PackYerBags_Confirm",
+	"BINDING_HEADER_PACKYERBAGS",
+	"BINDING_NAME_PACKYERBAGS_CONFIRM",
+	-- Read from BagsNasty when it is installed; BagsNasty 2.0's built-in swap is switched off.
+	"BagsNastyDB",
+}
+
+-- Game API the addon reads.
+read_globals = {
+	"LibStub",
+	"issecretvalue",
+	"C_TradeSkillUI",
+	"C_AddOns",
+	"C_CurrencyInfo",
+	"C_Item",
+	"C_Timer",
+	"CreateFrame",
+	"UIParent",
+	"UISpecialFrames",
+	"DEFAULT_CHAT_FRAME",
+	"InCombatLockdown",
+	"Minimap",
+	"GameTooltip",
+	"GetCursorPosition",
+	"Auctionator",
+	"IsControlKeyDown",
+	"ButtonFrameTemplate_HidePortrait",
+	"NUM_BAG_SLOTS",
+	"NUM_TOTAL_EQUIPPED_BAG_SLOTS",
+	"date",
+	"wipe",
+	"GetTime",
+	"unpack",
+	"hooksecurefunc",
+	"GetNumLootItems",
+	"GetLootSlotInfo",
+	"GetLootSlotLink",
+	"LootSlot",
+	"CloseLoot",
+	"ERR_INV_FULL",
+	"ItemLocation",
+	"GetCoinTextureString",
+	"bit",
+}
+
+files["tests/**"] = {
+	globals = { "_G" },
+	allow_defined_top = true,
+	max_line_length = false,
+	ignore = { "111", "112", "113", "122", "142", "143", "212" },
+}

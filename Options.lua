@@ -1,0 +1,233 @@
+-- PackYerBags options: its own settings window, the log window, the minimap button, the AddOn
+-- Compartment entry, a small page under Options > AddOns, the key binding and /pyb.
+-- Only the copy that runs sets these up (PYB.SetupOptions, from Core.lua's Start).
+
+local _, ns = ...
+local PYB = ns.PYB
+local Kit = LibStub("ForeverKit-1")
+
+local Pack = PYB
+
+-- -------------------------------------------------------------------- windows
+
+-- PackYerBags' own settings window, made on first use.
+function PYB.Settings()
+	if not PYB.settings then
+		PYB.settings = Kit.NewSettings({
+			name = "PackYerBagsSettings",
+			db = function()
+				return PYB.db
+			end,
+			header = { texture = PYB.MEDIA .. "wordmark", width = 417, height = 78, texWidth = 512, texHeight = 128,
+				x = 14 },
+			pages = PYB.OWN_PAGES,
+			footer = { { "Preview swap", 120, function()
+				Pack.Preview()
+			end } },
+			onError = PYB.Fault,
+		})
+		PYB.watchers[#PYB.watchers + 1] = function()
+			PYB.settings:Refresh()
+		end
+	end
+	return PYB.settings
+end
+
+-- Opens PackYerBags' settings window, on page key or the last page shown.
+function PYB.OpenSettings(key)
+	PYB.Settings():Open(key)
+end
+
+local textWindow
+
+-- The log (/pyb log) in a copyable text window.
+function PYB.ShowLog()
+	textWindow = textWindow or Kit.NewTextWindow("PackYerBagsTextWindow")
+	local log = PYB.db and PYB.db.log or {}
+	local text = #log > 0 and table.concat(log, "\n") or "Nothing logged yet."
+	textWindow:Show(("PackYerBags: Log (%d of %d lines)"):format(#log, Kit.LOG_MAX), text)
+end
+
+-- -------------------------------------------------------------------- minimap and compartment
+
+-- The minimap and AddOn Compartment tooltip.
+local function FillTooltip(tooltip)
+	tooltip:AddLine("PackYerBags")
+	tooltip:AddLine(Pack.Enabled() and "Swaps on: offered when your bags are full." or "Swaps off.", 1, 1, 1, true)
+	tooltip:AddLine(" ")
+	tooltip:AddLine("Left-click: settings", 0.7, 0.7, 0.7)
+	tooltip:AddLine("Right-click: preview the swap window", 0.7, 0.7, 0.7)
+end
+PYB.FillTooltip = FillTooltip
+
+-- Left-click opens settings, right-click shows the preview.
+local function Click(button)
+	if button == "RightButton" then
+		Pack.Preview()
+	else
+		PYB.Settings():Toggle()
+	end
+end
+PYB.Click = Click
+
+-- Shows or hides the minimap button per the setting.
+function PYB.UpdateMinimap()
+	if PYB.minimap then
+		PYB.minimap:Update()
+	end
+end
+
+-- AddOn Compartment entry (named in the standalone TOC).
+if PYB.standalone then
+	-- AddOn Compartment click: same as the minimap button.
+	function PackYerBags_OnCompartmentClick(_, button)
+		if PYB.running then
+			Click(button)
+		end
+	end
+
+	-- AddOn Compartment hover.
+	function PackYerBags_OnCompartmentEnter(_, frame)
+		GameTooltip:SetOwner(frame, "ANCHOR_LEFT")
+		FillTooltip(GameTooltip)
+		GameTooltip:Show()
+	end
+
+	-- AddOn Compartment hover ends.
+	function PackYerBags_OnCompartmentLeave()
+		GameTooltip:Hide()
+	end
+
+	-- Key Bindings > AddOns > PackYerBags (Bindings.xml). A key press counts as the player's own
+	-- action, like the button.
+	BINDING_HEADER_PACKYERBAGS = "PackYerBags"
+	BINDING_NAME_PACKYERBAGS_CONFIRM = "Delete & Loot"
+
+	-- The key binding: press Delete & Loot.
+	function PackYerBags_Confirm()
+		if PYB.running and Pack.IsShown() then
+			Pack.Confirm()
+		end
+	end
+end
+
+-- -------------------------------------------------------------------- Options > AddOns
+
+-- A small page under Options > AddOns that opens PackYerBags' own window. Returns false on a
+-- client without the Settings API.
+function PYB.CreateAddOnsPage()
+	local S = _G.Settings
+	if type(S) ~= "table" or type(S.RegisterCanvasLayoutCategory) ~= "function"
+		or type(S.RegisterAddOnCategory) ~= "function" then
+		return false
+	end
+	local panel = CreateFrame("Frame")
+	-- Created hidden: a frame created shown gets no OnShow the first time the game shows it.
+	panel:Hide()
+	panel.name = "PackYerBags"
+	local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
+	title:SetPoint("TOPLEFT", 16, -16)
+	title:SetText("PackYerBags")
+	local info = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
+	info:SetText("Settings have their own window. Also on the minimap button and /pyb.")
+	local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+	open:SetSize(160, 26)
+	open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
+	open:SetText("Open settings")
+	-- Closing the game's settings from addon code is blocked, so the window opens on top of it.
+	open:SetScript("OnClick", function()
+		PYB.OpenSettings()
+	end)
+	PYB.addOnsButton = open -- for tests
+	S.RegisterAddOnCategory(S.RegisterCanvasLayoutCategory(panel, panel.name))
+	return true
+end
+
+-- -------------------------------------------------------------------- /pyb
+
+-- /pyb on|off: offer swaps or not.
+local function Toggle(arg)
+	if arg == "on" or arg == "off" then
+		PYB.db.enabled = arg == "on"
+		if arg == "off" then
+			Pack.Close()
+		end
+		PYB.Changed()
+	end
+	PYB.Print(("swaps are %s. /pyb on|off changes it."):format(Pack.Enabled() and "on" or "off"))
+end
+
+-- /pyb help: every command in chat.
+local function Help()
+	PYB.Print("/pyb - settings")
+	PYB.Print("/pyb on|off - offer a swap when your bags are full, or not")
+	PYB.Print("/pyb preview - the swap window with what's in your bags (nothing is deleted)")
+	PYB.Print("/pyb log - swaps and errors")
+	PYB.Print("/pyb minimap - show or hide the minimap button")
+end
+
+PYB.COMMANDS = {
+	[""] = function()
+		PYB.OpenSettings()
+	end,
+	options = function()
+		PYB.OpenSettings()
+	end,
+	on = Toggle,
+	off = Toggle,
+	preview = function()
+		Pack.Preview()
+	end,
+	log = PYB.ShowLog,
+	minimap = function()
+		PYB.db.minimapHide = not PYB.db.minimapHide
+		PYB.UpdateMinimap()
+		PYB.Changed()
+		PYB.Print(PYB.db.minimapHide and "minimap button hidden. /pyb minimap shows it." or "minimap button shown.")
+	end,
+	help = Help,
+}
+
+-- Runs a /pyb command line.
+function PYB.Command(line)
+	local cmd = ((line or ""):match("^%s*(%S*)") or ""):lower()
+	local fn = PYB.COMMANDS[cmd]
+	if fn then
+		fn(cmd)
+	else
+		Help()
+	end
+end
+
+-- -------------------------------------------------------------------- setup
+
+-- At start: the slash command, the minimap button and, for the standalone addon, the Options >
+-- AddOns page. A failure is logged, never thrown.
+function PYB.SetupOptions()
+	SLASH_PACKYERBAGS1 = "/pyb"
+	SLASH_PACKYERBAGS2 = "/packyerbags"
+	SlashCmdList.PACKYERBAGS = PYB.Command
+	if not PYB.standalone then
+		return -- bundled: BagsNasty's minimap button and options page cover it
+	end
+	local ok, err = pcall(PYB.CreateAddOnsPage)
+	if not ok then
+		PYB.Fault("options: " .. tostring(err))
+	end
+	ok, err = pcall(function()
+		PYB.minimap = Kit.NewMinimapButton({
+			name = "PackYerBags",
+			icon = PYB.ICON,
+			db = function()
+				return PYB.db
+			end,
+			onClick = Click,
+			tooltip = FillTooltip,
+		})
+	end)
+	if not ok then
+		PYB.Fault("minimap: " .. tostring(err))
+	end
+end
+

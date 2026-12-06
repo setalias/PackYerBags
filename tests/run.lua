@@ -1,0 +1,913 @@
+-- PackYerBags test suite. Run from the repository root:  lua5.1 tests/run.lua
+-- Exits non-zero when any test fails.
+
+package.path = "./tests/?.lua;" .. package.path
+local Mock = require("mock")
+Mock.root = "./"
+
+local passed, failed = 0, 0
+
+local function test(name, fn)
+	local ok, err = pcall(fn)
+	if ok then
+		passed = passed + 1
+	else
+		failed = failed + 1
+		print("FAIL " .. name .. "\n     " .. tostring(err))
+	end
+end
+
+local function eq(actual, expected, what)
+	if actual ~= expected then
+		error(("%s: expected %s, got %s"):format(what or "value", tostring(expected), tostring(actual)), 2)
+	end
+end
+
+local function ok(value, what)
+	if not value then
+		error((what or "expected a true value"), 2)
+	end
+end
+
+local function has(text, part, what)
+	if type(text) ~= "string" or not text:find(part, 1, true) then
+		error(("%s: %q not found in:\n%s"):format(what or "text", part, tostring(text)), 2)
+	end
+end
+
+local function hasnt(text, part, what)
+	if type(text) == "string" and text:find(part, 1, true) then
+		error(("%s: %q should not appear"):format(what or "text", part), 2)
+	end
+end
+
+local function chatHas(part)
+	for _, line in ipairs(Mock.chat) do
+		if line:find(part, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- True when a line of the PackYerBags log (/pyb log) contains part.
+local function logHas(ns, part)
+	for _, line in ipairs(ns.PYB.db.log or {}) do
+		if line:find(part, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+
+-- The shared kit, as loaded (the newest copy).
+local function Kit()
+	return LibStub("ForeverKit-1")
+end
+
+local function AuctionatorWith(prices)
+	local function Price(_, id)
+		return prices[id] and prices[id][1]
+	end
+	local function Age(_, id)
+		return prices[id] and prices[id][2]
+	end
+	return { API = { v1 = { GetAuctionPriceByItemID = Price, GetAuctionAgeByItemID = Age } } }
+end
+
+-- ---------------------------------------------------------------- loading
+
+test("every file in the TOC exists and loads", function()
+	for _, file in ipairs(Mock.TocFiles()) do
+		local f = io.open((file:gsub("\\", "/")), "r")
+		ok(f, "missing file " .. file)
+		f:close()
+	end
+	local ns = Mock.Boot()
+	ok(ns.PYB and ns.PYB.Eligible and ns.PYB.Offer and ns.PYB.PAGES and ns.PYB.SetupOptions, "modules loaded")
+	ok(Kit().NewSettings and Kit().SlotItem and Kit().NewTextWindow and Kit().NewMinimapButton, "kit loaded")
+end)
+
+test("TOC: Forever's interface, its own saved variables, CurseForge id, compartment", function()
+	local toc = io.open("PackYerBags.toc"):read("*a")
+	has(toc, "## Interface: 16001")
+	has(toc, "## SavedVariables: PackYerBagsDB")
+	has(toc, "## X-Curse-Project-ID: 1856462")
+	has(toc, "## AddonCompartmentFunc: PackYerBags_OnCompartmentClick")
+end)
+
+test("nothing starts before login; at login it publishes itself and /pyb", function()
+	local ns = Mock.Boot()
+	eq(_G.PackYerBags, nil, "not before login")
+	Mock.Fire("PLAYER_LOGIN")
+	ok(_G.PackYerBags == ns.PYB, "the running copy is the global PackYerBags")
+	eq(SLASH_PACKYERBAGS1, "/pyb")
+	ok(type(SlashCmdList.PACKYERBAGS) == "function", "slash handler")
+	ok(PackYerBagsDB == ns.PYB.db, "saved in PackYerBagsDB")
+	eq(ns.PYB.db.enabled, true, "on by default")
+end)
+
+test("the kit: an older or equal copy loaded later changes nothing, a newer one takes over", function()
+	Mock.Boot()
+	local kit = Kit()
+	local minor = kit.MINOR
+	local chunk = assert(loadfile("Libs/ForeverKit/Kit.lua"))
+	local other = {}
+	chunk("BagsNasty", other)
+	eq(other.ForeverKitLoading, nil, "same version: skipped")
+	eq(kit.MEDIA, "Interface\\AddOns\\PackYerBags\\Libs\\ForeverKit\\media\\", "media from the first copy")
+	local src = io.open("Libs/ForeverKit/Kit.lua"):read("*a")
+	local newer = assert(loadstring((src:gsub('MAJOR, MINOR = "ForeverKit%-1", %d+', 'MAJOR, MINOR = "ForeverKit-1", ' .. (minor + 1)))))
+	newer("BagsNasty", other)
+	ok(other.ForeverKitLoading == kit, "newer: same table, upgraded")
+	eq(kit.MINOR, minor + 1)
+	eq(kit.MEDIA, "Interface\\AddOns\\BagsNasty\\Libs\\ForeverKit\\media\\", "media from the newer copy")
+end)
+
+-- ---------------------------------------------------------------- settings from BagsNasty
+
+test("first start: PackYerBags settings and the never-offer list come over from BagsNasty 2.0", function()
+	local state = Mock.DefaultState()
+	state.bagsNastyDB = { version = 1, pack = true, packGear2 = true, packTradeGoods = false, packScale = 1.2,
+		packNever = { [802] = "Shiny Fish Scales" }, packPawn1 = "Robot", lootPoint = { "TOP", "TOP", 1, 2 },
+		chars = { ["Me-Realm"] = { skillMats = { [197] = { [840] = true } } } }, tooltips = true }
+	local ns = Mock.Login(state)
+	local db = ns.PYB.db
+	eq(db.gear2, true, "green gear")
+	eq(db.tradeGoods, false, "trade goods off")
+	eq(db.scale, 1.2)
+	eq(db.never[802], "Shiny Fish Scales", "never-offer list")
+	eq(db.pawn1, "Robot")
+	eq(db.lootPoint[1], "TOP")
+	eq(db.chars["Me-Realm"].skillMats[197][840], true, "skill-up materials per character")
+	eq(db.tooltips, nil, "nothing of BagsNasty's own")
+	eq(db.gear0, true, "defaults fill the rest")
+	db.never[802] = nil
+	ok(state.bagsNastyDB.packNever[802], "a copy: BagsNasty's own list is untouched")
+end)
+
+test("first start copies BagsNasty's bundled PackYerBags settings; later starts keep their own", function()
+	local state = Mock.DefaultState()
+	state.bagsNastyDB = { version = 1, pyb = { version = 1, gear3 = true, never = { [5] = "Thing" } }, packGear3 = false }
+	local ns = Mock.Login(state)
+	eq(ns.PYB.db.gear3, true, "from BagsNastyDB.pyb, not the old flat setting")
+	eq(ns.PYB.db.never[5], "Thing")
+	state.savedDB = { version = 1, gear3 = false }
+	ns = Mock.Login(state)
+	eq(ns.PYB.db.gear3, false, "its own settings win once it has them")
+end)
+
+test("settings from an unknown format are set aside, not read", function()
+	local state = Mock.DefaultState()
+	state.savedDB = { version = 99, enabled = "garbage" }
+	local ns = Mock.Login(state)
+	eq(ns.PYB.db.version, 1)
+	eq(ns.PYB.db.enabled, true, "reset")
+	eq(ns.PYB.db.previous.version, 99, "old data kept")
+end)
+
+test("BagsNasty 2.0's built-in swap is switched off once, so only one window opens", function()
+	local state = Mock.DefaultState()
+	state.bagsNastyDB = { version = 1, pack = true }
+	state.oldBagsNastyConfirm = function() end
+	local ns = Mock.Login(state)
+	eq(state.bagsNastyDB.pack, false, "old built-in one off")
+	eq(ns.PYB.db.enabled, true, "this one on")
+	ok(logHas(ns, "switched off"), "logged")
+	state.bagsNastyDB = { version = 1, pack = true }
+	state.bagsNastyAPI = {}
+	Mock.Login(state)
+	eq(state.bagsNastyDB.pack, true, "a BagsNasty with the API (bundled copy) is left alone")
+end)
+
+-- ---------------------------------------------------------------- bundled in BagsNasty
+
+-- Loads PackYerBags' files the way BagsNasty's TOC does: inside BagsNasty's folder and namespace.
+local function BootBundled(state)
+	Mock.addon = "BagsNasty"
+	local ok2, ns = pcall(Mock.Boot, state)
+	Mock.addon = nil
+	assert(ok2, ns)
+	return ns
+end
+
+test("bundled: starts from BagsNasty's login, saves in BagsNastyDB.pyb, moves the flat settings in", function()
+	local state = Mock.DefaultState()
+	local host = { version = 1, packGear1 = false, packNever = { [7] = "Seven" } }
+	_G.PackYerBagsMinimapButton = nil -- left by earlier tests
+	local ns = BootBundled(state)
+	Mock.Fire("PLAYER_LOGIN")
+	eq(_G.PackYerBags, nil, "the bundled copy waits for BagsNasty")
+	eq(ns.PYB.MEDIA, "Interface\\AddOns\\BagsNasty\\Libs\\PackYerBags\\media\\", "its textures in BagsNasty's folder")
+	hasnt(ns.PYB.MEDIA, "AddOns\\PackYerBags\\", "not the standalone folder")
+	ok(ns.PYB.StartBundled(host), "started")
+	ok(host.pyb == ns.PYB.db, "saved inside BagsNasty's settings")
+	eq(host.pyb.gear1, false)
+	eq(host.pyb.never[7], "Seven")
+	ok(_G.PackYerBags == ns.PYB, "published")
+	eq(_G.PackYerBagsMinimapButton, nil, "no second minimap button")
+	eq(ns.PYB.StartBundled(host), false, "starts once")
+end)
+
+test("bundled: stays asleep when the PackYerBags addon is installed too", function()
+	local state = Mock.DefaultState()
+	state.loadedAddons = { PackYerBags = true }
+	local ns = BootBundled(state)
+	eq(ns.PYB.StartBundled({ version = 1 }), false, "asleep")
+	eq(_G.PackYerBags, nil)
+	eq(ns.PYB.running, nil)
+end)
+
+-- ---------------------------------------------------------------- options
+
+test("settings window: every page builds, Preview swap in the footer, Escape closes it", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 2589, 1, { name = "Linen Cloth", quality = 1, sellPrice = 13, classID = 7 })
+	local ns = Mock.Login(state)
+	SlashCmdList.PACKYERBAGS("")
+	local S = ns.PYB.settings
+	ok(S:IsShown(), "/pyb opens it")
+	for _, def in ipairs(ns.PYB.OWN_PAGES) do
+		if def.key then
+			S:Open(def.key)
+			ok(S.pages[def.key].scroll.shown, def.key .. " shown")
+			ok(#S.pages[def.key].items > 0, def.key .. " has content")
+		end
+	end
+	eq(ns.PYB.lastError, nil, "no page failed")
+	local found = false
+	for _, name in ipairs(UISpecialFrames) do
+		found = found or name == "PackYerBagsSettings"
+	end
+	ok(found, "Escape closes it")
+	eq(S.frame.footerButtons[1].label.text, "Preview swap")
+	eq(ns.PYB.db.settingsPage, "general", "remembers the page")
+end)
+
+test("settings: the gear quality row saves each quality", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	ns.PYB.OpenSettings("offer")
+	local row
+	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
+		row = row or rawget(it, "checks")
+	end
+	ok(row and #row == 4, "grey, white, green, blue")
+	eq(row[1].check.get(), true, "grey on")
+	eq(row[3].check.get(), false, "green off")
+	row[3].check.scripts.OnClick(row[3].check)
+	eq(ns.PYB.db.gear2, true, "green turned on")
+end)
+
+test("/pyb on|off, minimap, log and help", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	SlashCmdList.PACKYERBAGS("off")
+	eq(ns.PYB.db.enabled, false)
+	ok(chatHas("swaps are off"), "answers in chat")
+	SlashCmdList.PACKYERBAGS("on")
+	eq(ns.PYB.db.enabled, true)
+	ok(_G.PackYerBagsMinimapButton.shown, "minimap button shown")
+	SlashCmdList.PACKYERBAGS("minimap")
+	eq(ns.PYB.db.minimapHide, true)
+	ok(not _G.PackYerBagsMinimapButton.shown, "hidden")
+	SlashCmdList.PACKYERBAGS("log")
+	ok(_G.PackYerBagsTextWindow.shown, "log window")
+	SlashCmdList.PACKYERBAGS("nonsense")
+	ok(chatHas("/pyb preview"), "help")
+end)
+
+test("the minimap button and the compartment: left-click settings, right-click preview", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 2589, 1, { name = "Linen Cloth", quality = 1, sellPrice = 13, classID = 7 })
+	local ns = Mock.Login(state)
+	local b = _G.PackYerBagsMinimapButton
+	b.scripts.OnClick(b, "LeftButton")
+	ok(ns.PYB.settings:IsShown(), "settings")
+	b.scripts.OnClick(b, "LeftButton")
+	ok(not ns.PYB.settings:IsShown(), "again closes")
+	_G.PackYerBags_OnCompartmentClick(nil, "RightButton")
+	ok(ns.PYB.IsShown(), "preview")
+	ok(ns.PYB.state.preview, "it is a preview")
+	ok(ns.PYB.addOnsButton, "Options > AddOns page")
+end)
+
+test("the log keeps the last 500 lines, once per repeat, plain text", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	for i = 1, 520 do
+		ns.PYB.Log("line " .. i)
+	end
+	ns.PYB.Log("line 520")
+	eq(#ns.PYB.db.log, 500, "capped")
+	ok(ns.PYB.db.log[1]:find("line 21", 1, true), "oldest dropped first")
+	ok(ns.PYB.db.log[500]:find("line 520", 1, true), "a repeat is kept once")
+	ns.PYB.Log("|cffffffff|Hitem:1:0|h[Thing]|h|r for |cffffd100x|r")
+	ok(ns.PYB.db.log[500]:find("[Thing] for x", 1, true), "plain text")
+end)
+-- ---------------------------------------------------------------- the swap window
+
+local BILL = { name = "Curved Yellow Bill", quality = 0, sellPrice = 300, classID = 15 }
+local SCALE = { name = "Shiny Fish Scales", quality = 0, sellPrice = 7, classID = 15 }
+local CLAW = { name = "Chipped Claw", quality = 0, sellPrice = 20, classID = 15 }
+local FUR = { name = "Torn Fur", quality = 0, sellPrice = 40, classID = 15 }
+local HIDE = { name = "Ruined Hide", quality = 0, sellPrice = 90, classID = 15 }
+local RUSTY = { name = "Rusty Sword", quality = 0, sellPrice = 50, classID = 2, equipLoc = "INVTYPE_WEAPON" }
+local CLOAK = { name = "Plain Cloak", quality = 1, sellPrice = 10, classID = 4, equipLoc = "INVTYPE_CLOAK" }
+local GEM = { name = "Tigerseye", quality = 0, sellPrice = 1, classID = 3 }
+local PEACEBLOOM = { name = "Peacebloom", quality = 1, sellPrice = 5, classID = 7, family = 32 }
+local LINEN7 = { name = "Linen Cloth", quality = 1, sellPrice = 13, classID = 7 }
+
+-- Bags full, a loot window open with `loot` in slot 1, and the game saying inventory is full.
+local function FullBags(state, lootItemID, lootItem)
+	state.items[lootItemID] = lootItem
+	state.loot = { { itemID = lootItemID, count = 1 } }
+	local ns = Mock.Login(state)
+	Mock.Fire("LOOT_OPENED")
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	return ns
+end
+
+local function ChoiceIDs(ns)
+	local ids = {}
+	for _, c in ipairs(ns.PYB.state.choices) do
+		ids[#ids + 1] = c.itemID
+	end
+	return table.concat(ids, ",")
+end
+
+test("PackYerBags offers the three cheapest junk items worth less than the loot, cheapest picked", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 801, 1, HIDE)
+	Mock.Put(state, 0, 2, 802, 1, SCALE)
+	Mock.Put(state, 0, 3, 803, 1, FUR)
+	Mock.Put(state, 0, 4, 804, 1, CLAW)
+	Mock.Put(state, 0, 5, 805, 9, SCALE) -- 9 x 7c = 63c: a stack counts whole
+	local ns = FullBags(state, 900, BILL)
+	ok(ns.PYB.IsShown(), "window open")
+	eq(ChoiceIDs(ns), "802,804,803", "cheapest three")
+	eq(ns.PYB.state.selected, 1, "cheapest preselected")
+	eq(ns.PYB.state.loot.value, 300)
+	local swap = _G.PackYerBagsFrame.swap
+	eq(rawget(swap, "pick").itemID, 802, "the swap line shows the picked bag item")
+	eq(rawget(swap, "loot").itemID, 900, "and the loot")
+	has(rawget(swap["in"].value, "text"), "3", "loot value under its icon")
+	eq(rawget(_G.PackYerBagsFrame.note, "text"), "", "no text line when an item is picked")
+end)
+
+test("PackYerBags offers by category: grey and white gear and trade goods by default, never gems or always keep", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 811, 1, CLOAK)
+	Mock.Put(state, 0, 2, 812, 1, GEM)
+	Mock.Put(state, 0, 3, 813, 1, LINEN7)
+	Mock.Put(state, 0, 4, 814, 1, CLAW)
+	Mock.Put(state, 0, 5, 815, 1, RUSTY)
+	state.bagsNastyAPI = { IsKept = function(id) return id == 814 end } -- marked always keep in BagsNasty
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "811,813,815", "white cloak, linen, grey sword")
+	ns.PYB.db.gear1, ns.PYB.db.tradeGoods = false, false
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "815", "white gear and trade goods turned off")
+	ns.PYB.db.gear0 = false
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "", "grey gear turned off too")
+	local all = ns.PYB.Categories({ gear = { [0] = true, [1] = true }, tradeGoods = true })
+	local slot = Kit().SlotItem(0, 5)
+	slot.isLocked = true
+	ok(not ns.PYB.Eligible(slot, Kit().ItemFacts(815), nil, all), "locked never")
+	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 4), Kit().ItemFacts(814), nil, all), "always keep never")
+	state.items[816] = { name = "Odd Token", quality = 0, sellPrice = 0, classID = 15 }
+	Mock.Put(state, 0, 6, 816, 1)
+	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 6), Kit().ItemFacts(816), nil, all), "no vendor price never")
+end)
+
+test("PackYerBags gear: green and blue only when turned on, epic never, the dungeon-only option", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 840, 1, { name = "Green Boots", quality = 2, sellPrice = 30, classID = 4, equipLoc = "INVTYPE_FEET" })
+	Mock.Put(state, 0, 2, 841, 1, { name = "Blue Ring", quality = 3, sellPrice = 40, classID = 4, equipLoc = "INVTYPE_FINGER" })
+	Mock.Put(state, 0, 3, 842, 1, { name = "Epic Axe", quality = 4, sellPrice = 50, classID = 2, equipLoc = "INVTYPE_WEAPON" })
+	Mock.Put(state, 0, 4, 815, 1, RUSTY)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "815", "green and blue off by default")
+	ns.PYB.db.gear2, ns.PYB.db.gear3 = true, true
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "840,841,815", "green and blue on; never the epic")
+	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 3), Kit().ItemFacts(842), nil,
+		ns.PYB.Categories({ gear = { [4] = true } }))
+	eq(why, "epic or better")
+	ns.PYB.db.gearDungeon = true
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "", "dungeon-only: no gear out in the world")
+	_G.IsInInstance = function() return true, "party" end
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "840,841,815", "gear inside a dungeon")
+	_G.IsInInstance = nil
+end)
+
+test("PackYerBags gear: never equipment set pieces, Pawn upgrades or uncollected looks", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 811, 1, CLOAK)
+	Mock.Put(state, 0, 2, 815, 1, RUSTY)
+	Mock.Put(state, 0, 3, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "802,811,815")
+	C_Container.GetContainerItemEquipmentSetInfo = function(bag, slot)
+		return bag == 0 and slot == 1, "Resto"
+	end
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "802,815", "the cloak is in an equipment set")
+	C_Container.GetContainerItemEquipmentSetInfo = nil
+	local upgrade = ns.PYB.UpgradeFor
+	ns.PYB.UpgradeFor = function(link)
+		return link and link:find("item:815") and { scale = "Default", percent = 0.1 } or nil
+	end
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "802,811", "the sword is a Pawn upgrade")
+	ns.PYB.UpgradeFor = upgrade
+	_G.C_TransmogCollection = {
+		GetItemInfo = function(link) return 100, link:find("item:811") and 7 or 8 end,
+		PlayerHasTransmogByItemInfo = function(link) return not link:find("item:811") end,
+		PlayerCanCollectSource = function() return true, true end,
+	}
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "802,815", "the cloak's look is not collected yet")
+	_G.C_TransmogCollection.PlayerCanCollectSource = function() return true, false end
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "802,811,815", "a look this character can't collect does not protect it")
+	_G.C_TransmogCollection = nil
+end)
+
+test("Settings: the gear quality row saves each quality", function()
+	local state = Mock.DefaultState()
+	local ns = Mock.Login(state)
+	ns.PYB.OpenSettings("offer")
+	local row
+	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
+		row = row or rawget(it, "checks")
+	end
+	ok(row and #row == 4, "grey, white, green, blue")
+	eq(row[1].check.get(), true, "grey on")
+	eq(row[3].check.get(), false, "green off")
+	row[3].check.scripts.OnClick(row[3].check)
+	eq(ns.PYB.db.gear2, true, "green turned on")
+end)
+
+test("PackYerBags: consumables (white only) and junk follow their settings", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 831, 1, { name = "Healing Draught", quality = 1, sellPrice = 50, classID = 0 })
+	Mock.Put(state, 0, 2, 832, 1, { name = "Green Elixir", quality = 2, sellPrice = 60, classID = 0 })
+	Mock.Put(state, 0, 3, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "802,831", "white potion and grey junk; never the green elixir")
+	ns.PYB.db.consumables = false
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "802", "consumables off")
+	ns.PYB.db.dump = false
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "", "junk off")
+end)
+
+test("PackYerBags offers materials and consumables BagsNasty says to Sell only by their own settings", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 830, 4, { name = "Firefin Snapper", quality = 1, sellPrice = 62, classID = 7 })
+	Mock.Put(state, 0, 2, 831, 1, { name = "Healing Draught", quality = 1, sellPrice = 50, classID = 0 })
+	local ns = FullBags(state, 900, BILL)
+	local sell = { action = "VENDOR" }
+	local off = ns.PYB.Categories({ tradeGoods = false, consumables = false })
+	local on = ns.PYB.Categories({ tradeGoods = true, consumables = false })
+	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(830), sell, off), "fish: no")
+	ok(ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(830), sell, on), "fish: with trade goods on")
+	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(831), sell, on), "potion: not with consumables off")
+end)
+
+test("PackYerBags shows the price per item for stacks", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 4, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	has(ns.PYB.Money(28), "28")
+	local row = _G.PackYerBagsFrame.rows[1]
+	has(row.value.text, "each)")
+end)
+
+test("PackYerBags offers a finished quest leftover BagsNasty says to Trash", function()
+	local state = Mock.DefaultState()
+	local TOKEN = { name = "Dented Token", quality = 1, sellPrice = 0, classID = 12 }
+	Mock.Put(state, 0, 1, 5001, 1, TOKEN)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "804", "without BagsNasty a quest item with no price is never offered")
+	ns.PYB.Close()
+	state.bagsNastyAPI = { Verdict = function(id) return id == 5001 and { action = "DISCARD" } or nil end }
+	_G.BagsNastyAPI = state.bagsNastyAPI
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	eq(ChoiceIDs(ns), "5001,804", "the dead quest item first (no vendor value)")
+end)
+
+test("PackYerBags: Delete & Loot deletes exactly the picked item, then loots", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local ns = FullBags(state, 900, BILL)
+	ns.PYB.state.selected = 2 -- the player picks the claw instead
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 1)
+	eq(Mock.deleted[1], "guid:0:2:804", "the claw, by its id")
+	eq(#Mock.looted, 0, "loots only after the game confirms")
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(Mock.looted[1], 1, "looted slot 1")
+	ok(not ns.PYB.IsShown(), "closed")
+	ok(state.bags[0].slots[1], "the scales are untouched")
+	ok(logHas(ns, "deleted [Chipped Claw]"), "logged, link as plain [name]")
+	ok(not chatHas("deleted"), "nothing in chat")
+end)
+
+test("PackYerBags: no delete when the bag slot changed or the loot is gone", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	Mock.Put(state, 0, 1, 804, 1, CLAW) -- something else now sits in that slot
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "slot changed")
+	ns.PYB.Refresh()
+	state.loot = {}
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "loot gone")
+	ok(not ns.PYB.IsShown())
+end)
+
+test("PackYerBags: a delete the game ignores is reported and nothing is looted", function()
+	local state = Mock.DefaultState()
+	state.blockDelete = true
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	ns.PYB.Confirm()
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(#Mock.looted, 0, "still in bags: no loot")
+	Mock.RunTimers()
+	ok(logHas(ns, "did not delete"), "logged")
+	ok(not chatHas("did not delete"), "not in chat")
+	eq(ns.PYB.state.pending, nil)
+	ok(state.bags[0].slots[1], "item still there")
+end)
+
+test("PackYerBags: right-click Never offer swaps in the next cheapest", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	Mock.Put(state, 0, 3, 803, 1, FUR)
+	Mock.Put(state, 0, 4, 801, 1, HIDE)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "802,804,803")
+	ns.PYB.NeverOffer(802, "Shiny Fish Scales")
+	eq(ChoiceIDs(ns), "804,803,801", "next one in")
+	eq(ns.PYB.db.never[802], "Shiny Fish Scales", "saved")
+	ns.PYB.OpenSettings("never")
+	eq(ns.PYB.neverRows[1].itemID, 802, "listed in Settings")
+	ns.PYB.neverRows[1].remove.scripts.OnClick(ns.PYB.neverRows[1].remove)
+	eq(ns.PYB.db.never[802], nil, "removed from Settings")
+end)
+
+test("PackYerBags: herb bags only help herbs", function()
+	local state = Mock.DefaultState()
+	state.bags[1] = { size = 10, family = 32, slots = {} } -- an herb bag
+	Mock.Put(state, 1, 1, 820, 1, PEACEBLOOM)
+	Mock.Put(state, 0, 1, 804, 1, CLAW)
+	state.savedDB = { version = 1, tradeGoods = true }
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "804", "a herb slot cannot take the bill")
+	ns.PYB.Close()
+	state.items[821] = { name = "Silverleaf", quality = 1, sellPrice = 25, classID = 7, family = 32 }
+	state.loot = { { itemID = 821, count = 1 } }
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	eq(ChoiceIDs(ns), "820,804", "an herb can go in either bag")
+end)
+
+test("PackYerBags: when everything is worth more, the window says so and picks nothing", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 801, 1, HIDE)
+	local ns = FullBags(state, 902, CLAW)
+	ok(ns.PYB.IsShown(), "window open")
+	eq(ChoiceIDs(ns), "801")
+	eq(ns.PYB.state.selected, nil, "nothing picked")
+	local f = _G.PackYerBagsFrame
+	has(f.warn.text, "worth more than the loot")
+	has(f.note.text, "Click an item")
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "no pick, no delete")
+	ns.PYB.state.selected = 1 -- the player clicks it anyway
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 1, "their choice")
+end)
+
+test("PackYerBags: nothing to offer shows an empty window; turned off does nothing", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 812, 1, GEM)
+	local ns = FullBags(state, 900, BILL)
+	ok(ns.PYB.IsShown(), "window open")
+	eq(ChoiceIDs(ns), "")
+	ok(_G.PackYerBagsFrame.empty.shown, "says nothing can be offered")
+	ns.PYB.Close()
+	SlashCmdList.PACKYERBAGS("off")
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(not ns.PYB.IsShown(), "off")
+end)
+
+test("PackYerBags values with recent auction prices only", function()
+	local state = Mock.DefaultState()
+	state.auctionator = AuctionatorWith({ [804] = { 1000, 1 }, [803] = { 5000, 30 } })
+	Mock.Put(state, 0, 1, 804, 1, CLAW)
+	Mock.Put(state, 0, 2, 803, 1, FUR)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "803,804", "the claw sells for 9s 50c on auction now; the old fur price is ignored")
+end)
+
+test("Settings: checkboxes and the Pack Yer Bags window size slider", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 801, 1, HIDE)
+	Mock.Put(state, 0, 2, 802, 1, SCALE)
+	local ns = Mock.Login(state)
+	eq(ns.PYB.db.enabled, true, "on by default")
+	eq(ns.PYB.db.tradeGoods, true, "trade goods on by default")
+	eq(ns.PYB.db.gear2, false, "green gear off by default")
+	ns.PYB.OpenSettings("swap")
+	local page = ns.PYB.settings.pages.swap
+	local switch, slider
+	for _, it in ipairs(page.items) do
+		switch = switch or rawget(it, "check")
+		slider = slider or rawget(it, "slider")
+	end
+	ok(switch and slider, "a checkbox and a slider")
+	eq(switch.get(), true, "shows on")
+	switch.scripts.OnClick(switch)
+	eq(ns.PYB.db.enabled, false, "turned off")
+	slider.scripts.OnValueChanged(slider, 102)
+	eq(ns.PYB.db.scale, 1, "snapped to 100%")
+	ns.PYB.Preview()
+	ok(ns.PYB.IsShown(), "preview open")
+	eq(ns.PYB.state.loot.itemID, 801, "most valuable item stands in for the loot")
+	has(_G.PackYerBagsFrame.warn.text, "Preview")
+	ns.PYB.state.selected = 1
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "preview never deletes")
+	eq(_G.PackYerBagsFrame.scripts.OnMouseWheel, nil, "no mouse wheel resize (it would steal camera zoom)")
+end)
+
+test("PackYerBags: the corner grip scales the window, keeps its top-left corner, remembers both", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	local f = _G.PackYerBagsFrame
+	ok(f.grip, "has a grip")
+	f.GetEffectiveScale = function() return 1 end
+	f.GetLeft = function() return 100 end
+	f.GetTop = function() return 500 end
+	f.GetRight = function() return 430 end
+	f.GetBottom = function() return 300 end
+	f.GetPoint = function()
+		local a = rawget(f, "anchors")[1]
+		return a[1], a[2], a[3], a[4], a[5]
+	end
+	local real = _G.GetCursorPosition
+	_G.GetCursorPosition = function() return 595, 300 end -- 1.5x as wide
+	f.grip.scripts.OnMouseDown(f.grip)
+	f.grip.scripts.OnUpdate(f.grip)
+	f.grip.scripts.OnMouseUp(f.grip)
+	_G.GetCursorPosition = real
+	eq(ns.PYB.db.scale, 1.5, "dragged to 150%")
+	eq(f.grip.scripts.OnUpdate, nil, "stops following the cursor on release")
+	eq(ns.PYB.db.point[1], "TOPLEFT", "pinned by its top-left corner")
+	eq(ns.PYB.db.point[3], 100)
+	eq(ns.PYB.db.point[4], 500)
+end)
+
+test("PackYerBags: clicking the loot row switches to the next item in the loot window", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	state.items[901] = HIDE
+	local ns = FullBags(state, 900, BILL)
+	table.insert(state.loot, { itemID = 901, count = 1 })
+	ns.PYB.Refresh()
+	has(_G.PackYerBagsFrame.lootWhy.text, "Item 1 of 2, click to switch")
+	_G.PackYerBagsFrame.lootButton.scripts.OnClick(_G.PackYerBagsFrame.lootButton)
+	eq(ns.PYB.state.loot.itemID, 901, "now weighs the second item")
+	has(_G.PackYerBagsFrame.lootWhy.text, "Item 2 of 2")
+	_G.PackYerBagsFrame.lootButton.scripts.OnClick(_G.PackYerBagsFrame.lootButton)
+	eq(ns.PYB.state.loot.itemID, 900, "wraps around")
+	local b = _G.PackYerBagsFrame.lootButton
+	b.scripts.OnDragStart(b)
+	b.scripts.OnDragStop(b)
+	b.scripts.OnClick(b)
+	eq(ns.PYB.state.loot.itemID, 900, "dragging the window by the loot row is not a click")
+end)
+
+test("PackYerBags: white stackable Miscellaneous items (Forever's cooking meats) count as materials", function()
+	local state = Mock.DefaultState()
+	local MEAT = { name = "Stringy Wolf Meat", quality = 1, sellPrice = 4, classID = 15, subclassID = 0, maxStack = 10 }
+	Mock.Put(state, 0, 1, 2672, 6, MEAT)
+	local ns = Mock.Login(state)
+	local slot, facts = Kit().SlotItem(0, 1), Kit().ItemFacts(2672)
+	local ok1, why = ns.PYB.Eligible(slot, facts, { action = "VENDOR" }, ns.PYB.Categories({ tradeGoods = false }))
+	ok(not ok1, "not offered while trade goods are off")
+	eq(why, "trade goods")
+	ok(ns.PYB.Eligible(slot, facts, { action = "VENDOR" }, ns.PYB.Categories({ tradeGoods = true })),
+		"offered with trade goods on")
+end)
+
+test("the game's loot window can be dragged and opens where it was left", function()
+	local state = Mock.DefaultState()
+	local hooks = {}
+	_G.hooksecurefunc = function(t, name, fn)
+		hooks[name] = fn
+	end
+	local ns = Mock.Login(state)
+	local lf = CreateFrame("Frame", "LootFrame")
+	rawset(lf, "Open", function() end)
+	rawset(lf, "HookScript", function(self, script, fn)
+		self.scripts[script] = fn
+	end)
+	_G.LootFrame = lf
+	ns.PYB.SetupLootWindow()
+	ok(hooks.Open, "follows the window's Open")
+	lf.GetPoint = function()
+		return "TOPLEFT", UIParent, "BOTTOMLEFT", 300, 700
+	end
+	lf.scripts.OnDragStop(lf)
+	eq(ns.PYB.db.lootPoint[3], 300, "saved where it was dropped")
+	rawset(lf, "anchors", {})
+	hooks.Open(lf)
+	eq(rawget(lf, "anchors")[1][4], 300, "opens there")
+	ns.PYB.db.lootMove = false
+	rawset(lf, "anchors", {})
+	hooks.Open(lf)
+	eq(#rawget(lf, "anchors"), 0, "turned off: the game places it")
+	_G.LootFrame, _G.hooksecurefunc = nil, nil
+end)
+
+test("PackYerBags: Cancel also closes the game's loot window", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local closed = 0
+	_G.CloseLoot = function()
+		closed = closed + 1
+	end
+	local ns = FullBags(state, 900, BILL)
+	ns.PYB.Cancel()
+	ok(not ns.PYB.IsShown(), "window closed")
+	eq(closed, 1, "loot window closed too")
+	ns.PYB.Preview()
+	ns.PYB.Cancel()
+	eq(closed, 1, "a preview leaves the loot window alone")
+	_G.CloseLoot = nil
+end)
+
+test("PackYerBags: the window is a plain panel with no title bar or close button", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	FullBags(state, 900, BILL)
+	local f = _G.PackYerBagsFrame
+	eq(rawget(f, "template"), "BackdropTemplate", "no ButtonFrameTemplate (title, portrait, X)")
+	eq(rawget(f, "lootLabel"), nil, "no 'Trying to loot' label")
+	has(f.lootName.text, "Curved Yellow Bill")
+	has(f.lootValue.text, "3")
+	eq(f.ok.text, "Delete & Loot")
+end)
+
+test("PackYerBags: loot a quest needs gets a pick even when everything is worth more", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 801, 1, HIDE)
+	state.items[903] = { name = "Gnoll Paw", quality = 1, sellPrice = 0, classID = 12 }
+	state.loot = { { itemID = 903, count = 1, quest = 4242 } }
+	local ns = Mock.Login(state)
+	_G.C_QuestLog.GetTitleForQuestID = function(id)
+		return id == 4242 and "Paws for Thought" or nil
+	end
+	Mock.Fire("LOOT_OPENED")
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(ns.PYB.IsShown(), "window open")
+	has(ns.PYB.state.loot.priority, "Needed for")
+	has(ns.PYB.state.loot.priority, "Paws for Thought")
+	eq(ns.PYB.state.selected, 1, "picked although the hide is worth more")
+	eq(_G.PackYerBagsFrame.warn.text, "", "no worth-more warning for quest loot")
+end)
+
+test("PackYerBags: Pawn upgrades on the chosen scales get a pick; the scale list fills the dropdowns", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 801, 1, HIDE)
+	local HELM = { name = "Sturdy Helm", quality = 2, sellPrice = 40, classID = 4, equipLoc = "INVTYPE_HEAD" }
+	_G.PawnIsReady = function() return true end
+	_G.PawnGetAllScalesEx = function()
+		return {
+			{ Name = "Pawn default", LocalizedName = "Default", IsVisible = true },
+			{ Name = "\"Robot\":RESTO", LocalizedName = "Robot Resto", IsVisible = false },
+		}
+	end
+	_G.PawnGetItemData = function(link)
+		return { Link = link, InvType = link:find("item:904") and "INVTYPE_HEAD" or "INVTYPE_CLOAK" }
+	end
+	_G.PawnGetItemDataForInventorySlot = function(slot)
+		return slot == 1 and { worn = true } or nil
+	end
+	_G.PawnGetSingleValueFromItem = function(item, scale)
+		if item.worn then
+			return 100
+		end
+		return scale == "\"Robot\":RESTO" and 125 or 90
+	end
+	local ns = FullBags(state, 904, HELM)
+	eq(ns.PYB.state.loot.priority, nil, "Pawn's visible default scale says no upgrade")
+	ns.PYB.db.pawn1 = "\"Robot\":RESTO"
+	ns.PYB.Refresh()
+	has(ns.PYB.state.loot.priority, "Upgrade: +25% Robot Resto")
+	eq(ns.PYB.state.selected, 1, "picked for an upgrade")
+	ns.PYB.db.upgrades = false
+	ns.PYB.Refresh()
+	eq(ns.PYB.state.loot.priority, nil, "switched off")
+	-- Settings dropdowns list Pawn's scales, hidden ones too.
+	ns.PYB.OpenSettings("never")
+	local lists = {}
+	for _, it in ipairs(ns.PYB.settings.pages.never.items) do
+		if rawget(it, "list") then
+			lists[#lists + 1] = it
+		end
+	end
+	eq(#lists, 2, "two scale dropdowns")
+	local entries = lists[2].list()
+	eq(entries[1][2], "None", "the second is optional")
+	eq(entries[3][2], "Robot Resto")
+	lists[2].set("")
+	eq(ns.PYB.db.pawn2, nil, "None clears it")
+	for _, name in ipairs({ "PawnIsReady", "PawnGetAllScalesEx", "PawnGetItemData",
+		"PawnGetItemDataForInventorySlot", "PawnGetSingleValueFromItem" }) do
+		_G[name] = nil
+	end
+end)
+
+test("PackYerBags keeps materials that still give skill-ups, even with trade goods on", function()
+	local state = Mock.DefaultState()
+	state.skills = { [197] = 120 } -- Tailoring
+	local WOOL = { name = "Wool Cloth", quality = 1, sellPrice = 33, classID = 7, subclassID = 5 }
+	local COPPER = { name = "Copper Ore", quality = 1, sellPrice = 5, classID = 7, subclassID = 7 }
+	Mock.Put(state, 0, 1, 840, 1, WOOL)
+	Mock.Put(state, 0, 2, 841, 1, COPPER)
+	local ns = FullBags(state, 900, BILL)
+	ns.PYB.db.tradeGoods = true
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "841", "cloth kept for a tailor before the profession window was read")
+	-- Opening the profession window: wool is only used by grey recipes now.
+	_G.C_TradeSkillUI = {
+		GetBaseProfessionInfo = function() return { professionID = 197 } end,
+		GetAllRecipeIDs = function() return { 1, 2 } end,
+		GetRecipeInfo = function(id)
+			return { learned = true, relativeDifficulty = id == 1 and 3 or 1 }
+		end,
+		GetRecipeSchematic = function(id)
+			return { reagentSlotSchematics = { { reagents = { { itemID = id == 1 and 840 or 2996 } } } } }
+		end,
+	}
+	Mock.Fire("TRADE_SKILL_SHOW")
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "841,840", "wool offered: no recipe that still gives points uses it")
+	ok(ns.PYB.SkillMaterial(2996, Kit().ItemFacts(2996)), "bolts still give points")
+	_G.C_TradeSkillUI = nil
+end)
+
+test("PackYerBags: bags full outside looting offers to free a slot; nothing is looted after", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local ns = Mock.Login(state)
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(ns.PYB.IsShown(), "window open without a loot window")
+	ok(ns.PYB.state.loot.makeRoom, "make-room mode")
+	eq(ns.PYB.state.selected, 1, "cheapest picked")
+	local f = _G.PackYerBagsFrame
+	eq(f.ok.text, "Delete")
+	eq(rawget(f.swap["in"].value, "text"), "Free slot", "swap line ends in a free slot")
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 1, "deleted")
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(#Mock.looted, 0, "nothing looted")
+	ok(not ns.PYB.IsShown(), "closed")
+	ns.PYB.db.makeRoom = false
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(not ns.PYB.IsShown(), "turned off")
+end)
+
+test("PackYerBags: the Delete & Loot key binding presses the button", function()
+	local f = io.open("Bindings.xml")
+	ok(f, "Bindings.xml ships")
+	local xml = f:read("*a")
+	f:close()
+	has(xml, "PACKYERBAGS_CONFIRM")
+	has(xml, "PackYerBags_Confirm()")
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = FullBags(state, 900, BILL)
+	ok(_G.BINDING_NAME_PACKYERBAGS_CONFIRM, "named in Key Bindings")
+	_G.PackYerBags_Confirm()
+	eq(#Mock.deleted, 1, "deleted the picked item")
+	ok(ns.PYB.IsShown())
+end)
+
+print(("%d passed, %d failed"):format(passed, failed))
+if failed > 0 then
+	os.exit(1)
+end
