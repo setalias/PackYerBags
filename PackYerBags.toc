@@ -1,0 +1,25 @@
+## Interface: 16001
+## Title: PackYerBags
+## Notes: Bags full while looting? Swap your cheapest junk for the loot. Deletes only when you press Delete & Loot. /pyb
+## Author: setalias
+## Version: @project-version@
+## Category: Inventory
+## X-Curse-Project-ID: 1856462
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+## OptionalDeps: Auctionator, Pawn, BagsNasty
+## SavedVariables: PackYerBagsDB
+## AddonCompartmentFunc: PackYerBags_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: PackYerBags_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: PackYerBags_OnCompartmentLeave
+
+Libs\LibStub\LibStub.lua
+Libs\ForeverKit\Kit.lua
+Libs\ForeverKit\Items.lua
+Libs\ForeverKit\Settings.lua
+Libs\ForeverKit\TextWindow.lua
+Libs\ForeverKit\Minimap.lua
+Core.lua
+Rules.lua
+Swap.lua
+Pages.lua
+Options.lua

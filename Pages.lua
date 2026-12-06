@@ -1,0 +1,171 @@
+-- PackYerBags settings pages. The same page builders fill PackYerBags' own settings window
+-- (Options.lua) and, when PackYerBags is bundled, the Pack Yer Bags group in BagsNasty's window.
+-- Each page def carries db(), so its widgets always save into PackYerBags' own settings.
+
+local _, ns = ...
+local PYB = ns.PYB
+local Kit = LibStub("ForeverKit-1")
+
+local Pack = PYB
+
+-- PackYerBags' saved settings, for page widgets.
+local function DB()
+	return PYB.db
+end
+
+-- Swap window: when it opens and how big it is.
+local function BuildSwap(page)
+	page:Section("Swap")
+	page:Toggle("enabled", "Offer a swap when your bags are full", "Pick what can be offered on the next page.",
+		function(v)
+			if not v then
+				Pack.Close()
+			end
+		end)
+	page:Toggle("makeRoom", "Also for quest rewards, mail and purchases", "Frees one slot, then you try again.")
+	page:Toggle("lootMove", "Drag the game's loot window", "By its title. It opens where you left it.")
+	page:Section("Window")
+	page:Slider("Window size", nil, 50, 150, 5,
+		function()
+			return math.floor(Pack.Scale() * 100 + 0.5)
+		end,
+		function(v)
+			Pack.SetScale(v / 100)
+		end,
+		function(v)
+			return v .. "%"
+		end)
+	page:Text(("Delete & Loot key: Key Bindings > AddOns > %s."):format(PYB.standalone and "PackYerBags" or "BagsNasty"))
+end
+
+-- What can be offered: gear by quality and the other kinds of items.
+local function BuildOffer(page)
+	page:Section("Gear")
+	page:ToggleRow("Quality", "Never epic or better, upgrades, equipment sets or looks you haven't collected.", {
+		{ "gear0", "|cff9d9d9dGrey|r" },
+		{ "gear1", "|cffffffffWhite|r" },
+		{ "gear2", "|cff1eff00Green|r" },
+		{ "gear3", "|cff0070ddBlue|r" },
+	})
+	page:Toggle("gearDungeon", "Only in dungeons and raids", "Out in the world, gear is left alone.")
+	page:Section("Other items")
+	page:Toggle("tradeGoods", "Trade goods and cooking",
+		"White cloth, herbs, ore, leather, meat, fish. Never ones that still give skill points.")
+	page:Toggle("consumables", "Consumables", "White food, drink, potions and scrolls.")
+	if PYB.HasBagsNasty() then
+		page:Toggle("dump", "Junk, Sell and Trash", "Grey junk and items BagsNasty says to Sell or Trash.")
+	else
+		page:Toggle("dump", "Junk", "Grey junk. With BagsNasty: also its Sell and Trash items.")
+	end
+	page:Text("Never offered: quest items, keys, bags, recipes, gems, pets, mounts, and anything you always keep.")
+end
+
+-- The choices for a Pawn scale menu: { { value, label } }, empty without Pawn. optional: the
+-- first choice is "None" rather than "all visible scales".
+local function ScaleList(optional)
+	return function()
+		local out = {}
+		local scales = Pack.PawnScales()
+		if #scales == 0 then
+			return out
+		end
+		out[1] = { "", optional and "None" or "Pawn's visible scales" }
+		for _, sc in ipairs(scales) do
+			out[#out + 1] = { sc.name, sc.label }
+		end
+		return out
+	end
+end
+
+-- A Pawn scale menu saved as PYB.db[key] (nil for the first, empty choice).
+local function ScaleMenu(page, label, note, key, optional)
+	page:Dropdown(label, note, ScaleList(optional), function()
+		return PYB.db[key] or ""
+	end, function(v)
+		PYB.db[key] = v ~= "" and v or nil
+	end, "Needs Pawn")
+end
+
+-- Upgrades and never offer: Pawn scales and the never-offer list.
+local function BuildNever(page)
+	page:Section("Gear upgrades (Pawn)")
+	page:Toggle("upgrades", "Mark gear upgrades", "Upgrades on your scales always get a swap picked.")
+	ScaleMenu(page, "Scale 1", nil, "pawn1", false)
+	ScaleMenu(page, "Scale 2", "Optional, for your other spec.", "pawn2", true)
+	page:Section("Never offer")
+	PYB.neverRows = page:ItemList({ -- for tests
+		map = Pack.Never,
+		name = function(id, name)
+			return Kit.ItemName(id, type(name) == "string" and name or nil)
+		end,
+		summary = function(n)
+			return n == 0 and "None yet. Right-click an item in the swap window to add it."
+				or ("%d %s never offered."):format(n, n == 1 and "item" or "items")
+		end,
+		changed = function() end,
+	})
+end
+
+-- One line per thing PackYerBags works with, and whether it is there.
+function PYB.StatusLines()
+	local auctionator = type(Auctionator) == "table" and type(Auctionator.API) == "table"
+	return {
+		auctionator and "Auctionator: found, auction prices count" or "Auctionator: not installed, vendor prices only",
+		Pack.PawnReady() and "Pawn: found, upgrades are kept" or "Pawn: not installed",
+		_G.BagsNastyAPI and "BagsNasty: found, its Sell and Trash items can be offered" or "BagsNasty: not installed",
+		("Version %s"):format(Kit.Version(PYB.ADDON)),
+	}
+end
+
+-- General (own window only): the minimap button, the log, status and commands.
+local function BuildGeneral(page)
+	page:Buttons({
+		{ "Preview swap", 130, function()
+			Pack.Preview()
+		end },
+		{ "Log", 80, function()
+			PYB.ShowLog()
+		end },
+	})
+	page:Section("Minimap")
+	page:Check("Minimap button", "Left-click: settings. Right-click: preview. Drag to move.",
+		function()
+			return not PYB.db.minimapHide
+		end,
+		function(v)
+			PYB.db.minimapHide = not v
+			PYB.UpdateMinimap()
+		end)
+	page:Section("Status")
+	local status = page:Text("", 12, Kit.COLORS.text)
+	status.refresh = function()
+		status.fs:SetText(table.concat(PYB.StatusLines(), "\n"))
+	end
+	page:Section("Commands")
+	page:Table({
+		{ "/pyb", "This window" },
+		{ "/pyb on|off", "Offer swaps or not" },
+		{ "/pyb preview", "Show the swap window with what's in your bags" },
+		{ "/pyb log", "Swaps and errors" },
+		{ "/pyb minimap", "Show or hide the minimap button" },
+		{ "/pyb help", "All commands in chat" },
+	})
+end
+
+-- The pages BagsNasty's window shows too, in order.
+PYB.PAGES = {
+	{ key = "swap", label = "Swap window", subtitle = "Bags full? Swap your cheapest junk for the loot.",
+		build = BuildSwap, db = DB },
+	{ key = "offer", label = "What can be offered", subtitle = "Nothing is deleted until you press Delete & Loot.",
+		build = BuildOffer, db = DB },
+	{ key = "never", label = "Upgrades & never offer", subtitle = "Pawn upgrades and items never offered.",
+		build = BuildNever, db = DB },
+}
+
+-- PackYerBags' own window: the shared pages plus General.
+PYB.OWN_PAGES = { { group = "PackYerBags" } }
+for _, def in ipairs(PYB.PAGES) do
+	PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = def
+end
+PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general", label = "Minimap, log & commands",
+	subtitle = "The minimap button, the log and what PackYerBags works with.", build = BuildGeneral, db = DB }
