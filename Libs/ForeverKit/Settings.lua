@@ -933,13 +933,8 @@ function Window:CreateLogo()
 	local line = Tex(logo, C.gold, "ARTWORK")
 	line:SetHeight(1)
 	line:SetPoint("BOTTOMLEFT")
-	line:SetPoint("BOTTOMRIGHT", -1, 0)
+	line:SetPoint("BOTTOMRIGHT")
 	line:SetAlpha(0.5)
-	-- The column's edge runs the full height, logo included.
-	local edge = Tex(logo, C.line, "ARTWORK")
-	edge:SetWidth(1)
-	edge:SetPoint("TOPRIGHT")
-	edge:SetPoint("BOTTOMRIGHT")
 	local h = self.header or {}
 	if h.texture then
 		-- The picture sits in the top-left width x height of a texW x texH texture.
@@ -1044,11 +1039,7 @@ function Window:CreateNav()
 	nav:SetPoint("TOPLEFT", 0, -self.headerH)
 	nav:SetPoint("BOTTOMLEFT")
 	nav:SetWidth(NAV_W)
-	Tex(nav, { 0, 0, 0, 0.25 }):SetAllPoints()
-	local line = Tex(nav, C.line, "ARTWORK")
-	line:SetWidth(1)
-	line:SetPoint("TOPRIGHT")
-	line:SetPoint("BOTTOMRIGHT")
+	Tex(nav, { 0, 0, 0, 0.25 }):SetAllPoints() -- no edge line: sandy wants a smooth join
 	local y = 6
 	for _, def in ipairs(self.defs) do
 		if def.group then
