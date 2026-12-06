@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
+
+Always keep is now a shortcut to BagsNasty's list.
 
 ### Changed
 - What can be offered: "Always keep" in the Never offered line opens BagsNasty's Always keep page. Without BagsNasty it names your never offer list.
