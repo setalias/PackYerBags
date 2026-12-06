@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- What can be offered: "Always keep" in the Never offered line opens BagsNasty's Always keep page. Without BagsNasty it names your never offer list.
+
 ## 1.0.0
 
 PackYerBags on its own: the full-bags loot swap from BagsNasty, now its own addon. BagsNasty keeps bundling it.
