@@ -5,7 +5,7 @@
 --     name = "MyAddonSettings",           -- global frame name (Escape closes it)
 --     db = function() return db end,      -- where size, spot and last page are saved
 --     header = { texture = path, width = 512, height = 128 } or { text = "MyAddon" },
---     pages = { { group = "Label" }, { key, label, subtitle, build = fn(page), db = fn }, ... },
+--     pages = { { group = "Label", power = { get, set } }, { key, label, subtitle, build, db }, ... },
 --     footer = { { "Label", width, onClick }, ... },
 --     headerHeight = 92,                  -- optional
 --     onError = fn(text),                 -- a page that fails to build
@@ -18,6 +18,9 @@
 -- built the first time it is shown, refreshed every time it is shown or a setting changes, and
 -- laid out again when the window is resized. A page def may bring its own db(); page:Toggle
 -- and friends save there instead of the window's db.
+--
+-- A group with power = { get = fn() -> on, set = fn(on) } gets a power button on its heading.
+-- While it is off, the group's nav entries and pages are greyed out and its pages take no clicks.
 
 local _, ns = ...
 local Kit = ns.ForeverKitLoading
@@ -728,6 +731,43 @@ function Window:PageDef(key)
 	return nil
 end
 
+-- The group def a page def sits under, or nil.
+function Window:GroupOf(def)
+	local group
+	for _, d in ipairs(self.defs) do
+		if d.group then
+			group = d
+		elseif d == def then
+			return group
+		end
+	end
+	return nil
+end
+
+-- True when the page's group has a power button that is off.
+function Window:IsOff(def)
+	local group = self:GroupOf(def)
+	return group ~= nil and group.power ~= nil and not group.power.get()
+end
+
+-- Greys out nav entries and the page showing for groups that are switched off.
+function Window:PaintPower()
+	for _, def in ipairs(self.defs) do
+		local b = def.key and self.navButtons[def.key]
+		if b then
+			b:SetAlpha(self:IsOff(def) and 0.4 or 1)
+		elseif def.group and self.powerButtons[def] then
+			self.powerButtons[def].Paint()
+		end
+	end
+	local page = self.current and self.pages[self.current]
+	if page then
+		local off = self:IsOff(page.def)
+		page.content:SetAlpha(off and 0.4 or 1)
+		page.blocker:SetShown(off)
+	end
+end
+
 -- The first page in the nav.
 function Window:FirstPage()
 	for _, def in ipairs(self.defs) do
@@ -759,6 +799,13 @@ function Window:NewPage(def)
 		local most = math.max(0, (content:GetHeight() or 0) - (f:GetHeight() or 0))
 		f:SetVerticalScroll(math.min(most, math.max(0, (f:GetVerticalScroll() or 0) - delta * 40)))
 	end)
+	-- Over the page while its group is switched off: takes the clicks, so nothing changes.
+	local blocker = CreateFrame("Frame", nil, scroll)
+	blocker:SetAllPoints()
+	blocker:SetFrameLevel((content:GetFrameLevel() or 1) + 20)
+	blocker:EnableMouse(true)
+	blocker:Hide()
+	page.blocker = blocker
 	scroll:Hide()
 	self.pages[def.key] = page
 	return page
@@ -790,6 +837,7 @@ function Window:Select(key)
 		b.SetSelected(k == def.key)
 	end
 	page:Refresh()
+	self:PaintPower()
 end
 
 -- One nav button at y (pixels from the top of the nav).
@@ -915,6 +963,44 @@ function Window:CreateHeader()
 	end)
 end
 
+-- The power button on a group heading: on or off for the whole group. A click saves it, then
+-- the nav and the page showing reload (greyed out while off).
+function Window:PowerButton(nav, def, y)
+	local b = CreateFrame("Button", nil, nav)
+	b:SetSize(20, 20)
+	b:SetPoint("TOPRIGHT", -12, -y)
+	local icon = b:CreateTexture(nil, "ARTWORK")
+	icon:SetTexture(Kit.MEDIA .. "power")
+	icon:SetAllPoints()
+	local hover = false
+	b.Paint = function()
+		local on = def.power.get() and true or false
+		local c = on and C.text or C.dim
+		icon:SetVertexColor(c[1], c[2], c[3], on and (hover and 1 or 0.85) or (hover and 0.8 or 0.45))
+	end
+	b:SetScript("OnEnter", function()
+		hover = true
+		b.Paint()
+		GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(def.group)
+		GameTooltip:AddLine(def.power.get() and "On. Click to turn it off." or "Off. Click to turn it on.", 1, 1, 1)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function()
+		hover = false
+		b.Paint()
+		GameTooltip:Hide()
+	end)
+	b:SetScript("OnClick", function()
+		def.power.set(not def.power.get())
+		GameTooltip:Hide()
+		self:Refresh()
+	end)
+	b.Paint()
+	self.powerButtons[def] = b
+	return b
+end
+
 -- The left nav: a group label over each group's pages.
 function Window:CreateNav()
 	local nav = CreateFrame("Frame", nil, self.frame)
@@ -929,11 +1015,13 @@ function Window:CreateNav()
 	local y = 6
 	for _, def in ipairs(self.defs) do
 		if def.group then
-			local fs = Text(nav, 10, C.gold)
-			fs:SetText(def.group:upper())
-			fs:SetAlpha(0.7)
+			local fs = Text(nav, 13, C.gold)
+			fs:SetText(def.group)
 			fs:SetPoint("TOPLEFT", 18, -(y + 12))
-			y = y + 30
+			if def.power then
+				self:PowerButton(nav, def, y + 6)
+			end
+			y = y + 34
 		else
 			self:NavButton(nav, def, y)
 			y = y + 31
@@ -1086,6 +1174,7 @@ function Window:Refresh()
 	local page = self.current and self.pages[self.current]
 	if page and self:IsShown() then
 		page:Refresh()
+		self:PaintPower()
 	end
 end
 
@@ -1101,5 +1190,6 @@ function Kit.NewSettings(opts)
 		onError = opts.onError,
 		pages = {},
 		navButtons = {},
+		powerButtons = {},
 	}, Window)
 end

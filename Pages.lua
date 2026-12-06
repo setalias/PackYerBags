@@ -16,12 +16,6 @@ end
 -- Swap window: when it opens and how big it is.
 local function BuildSwap(page)
 	page:Section("Swap")
-	page:Toggle("enabled", "Offer a swap when your bags are full", "Pick what can be offered on the next page.",
-		function(v)
-			if not v then
-				Pack.Close()
-			end
-		end)
 	page:Toggle("makeRoom", "Also for quest rewards, mail and purchases", "Frees one slot, then you try again.")
 	page:Toggle("lootMove", "Drag the game's loot window", "By its title. It opens where you left it.")
 	page:Section("Window")
@@ -162,8 +156,18 @@ PYB.PAGES = {
 		build = BuildNever, db = DB },
 }
 
--- PackYerBags' own window: the shared pages plus General.
-PYB.OWN_PAGES = { { group = "PackYerBags" } }
+-- The nav heading over PackYerBags' pages, with the power button that turns all of it on or off.
+PYB.GROUP = { group = "PackYerBags", power = {
+	get = function()
+		return Pack.Enabled()
+	end,
+	set = function(on)
+		PYB.SetEnabled(on)
+	end,
+} }
+
+-- PackYerBags' own window: the heading, the shared pages, then General.
+PYB.OWN_PAGES = { PYB.GROUP }
 for _, def in ipairs(PYB.PAGES) do
 	PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = def
 end
