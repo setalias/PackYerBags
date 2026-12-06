@@ -14,7 +14,8 @@ Built for WoW: Forever.
 * **Never offer.** Right-click an item in the window and it's never offered again. Manage the list in settings.
 * **Not just loot.** Quest reward, mail or purchase won't fit? It offers to free one slot.
 * **Drag the game's loot window.** It opens where you left it, also with loot at mouse on.
-* **Works with BagsNasty.** With BagsNasty installed, its Sell and Trash items can be offered and its Always keep items never are. BagsNasty also bundles PackYerBags, so you only need one of the two.
+* **Works with BagsNasty.** With BagsNasty installed, its Sell and Trash items can be offered and its Always keep items never are. BagsNasty also bundles PackYerBags, so you only need one of the two. Have both? You still get one minimap button and one settings window.
+* **One switch.** The power button in settings turns all of it off: no swap window, no loot window dragging.
 * **Quiet.** No chat spam: swaps and errors go to a log (`/pyb log`).
 * **Delete & Loot key binding, minimap button and AddOn Compartment entry.**
 
@@ -24,7 +25,7 @@ Built for WoW: Forever.
 2. Fill your bags and loot something. The window opens by itself.
 3. Try it without risk: right-click the minimap button for a preview that never deletes.
 
-Settings: left-click the minimap button, or type `/pyb`.
+Settings: left-click the minimap button, or type `/pyb`. With BagsNasty installed, they are in BagsNasty's settings under PackYerBags.
 
 ## Commands
 
@@ -41,7 +42,7 @@ Settings: left-click the minimap button, or type `/pyb`.
 
 **What if my bags shift while the window is open?** It checks the exact item again before deleting, by its unique id. If anything changed, nothing is deleted and the window shows the new choices.
 
-**I have BagsNasty. Do I need this too?** No, BagsNasty includes PackYerBags. If you install both, only this one runs and your settings come over from BagsNasty.
+**I have BagsNasty. Do I need this too?** No, BagsNasty includes PackYerBags. If you install both, only one copy runs, BagsNasty's minimap button and settings window cover it, and your settings come over from BagsNasty the first time.
 
 **Does it need other addons?** No. Auctionator, Pawn and BagsNasty make it smarter when installed.
 
