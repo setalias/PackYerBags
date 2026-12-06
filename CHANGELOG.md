@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The log window (`/pyb log`) no longer opens behind the settings window.
+
 ## 1.0.1
 
 Always keep is now a shortcut to BagsNasty's list.
