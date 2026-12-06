@@ -54,7 +54,9 @@ local function BuildOffer(page)
 	else
 		page:Toggle("dump", "Junk", "Grey junk. With BagsNasty: also its Sell and Trash items.")
 	end
-	page:Text("Never offered: quest items, keys, bags, recipes, gems, pets, mounts, and anything you always keep.")
+	page:Text(PYB.HasBagsNasty()
+		and "Never offered: quest items, keys, bags, recipes, gems, pets, mounts, and anything you've set to \"Always keep\"."
+		or "Never offered: quest items, keys, bags, recipes, gems, pets, mounts, and anything on your never offer list.")
 end
 
 -- The choices for a Pawn scale menu: { { value, label } }, empty without Pawn. optional: the
