@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.3
+
+More swap choices.
 
 ### Changed
 - Choose how many items the swap window offers, 1 to 10 (Swap window page, default 3).
