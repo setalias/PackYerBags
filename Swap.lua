@@ -489,6 +489,8 @@ Render = function()
 	end
 	local n = #state.choices
 	if n == 0 then
+		frame.empty:SetText(Pack.waiting and "BagsNasty is still checking your bags. One moment."
+			or "Nothing in your bags is eligible for swapping.")
 		frame.empty:Show()
 	else
 		frame.empty:Hide()
@@ -529,17 +531,26 @@ function Pack.Refresh()
 		Pack.Close()
 		return
 	end
-	local keep = state.choices[state.selected]
+	local keep = state.choices[state.selected] or state.waitPick
 	state.loot = loot
 	state.choices = Pack.Choices(loot)
 	state.selected = Pack.DefaultPick(loot, state.choices)
-	-- Keep the player's pick if it is still on offer.
+	-- Keep the player's pick if it is still on offer, also through a wait for BagsNasty.
 	for i, c in ipairs(state.choices) do
 		if keep and c.bag == keep.bag and c.slot == keep.slot and c.itemID == keep.itemID then
 			state.selected = i
 		end
 	end
+	state.waitPick = Pack.waiting and #state.choices == 0 and keep or nil
 	Render()
+end
+
+-- BagsNasty has new verdicts (it calls this after each scan, or PackYerBags' wait for it ended):
+-- works out the open window's choices again, so it never shows an item BagsNasty now keeps.
+function PYB.OnVerdictsChanged()
+	if Pack.IsShown() and not state.pending and not state.preview then
+		Pack.Refresh()
+	end
 end
 
 -- Click on the loot row: weigh the next item in the loot window instead (wraps around), so the
@@ -572,7 +583,7 @@ function Pack.Offer(slot)
 	if not frame then
 		BuildFrame()
 	end
-	state.preview = false
+	state.preview, state.waitPick = false, nil
 	state.loot, state.choices, state.selected = loot, choices, Pack.DefaultPick(loot, choices)
 	Render()
 	frame:Show()
@@ -587,7 +598,7 @@ function Pack.MakeRoom()
 	if not frame then
 		BuildFrame()
 	end
-	state.preview = false
+	state.preview, state.waitPick = false, nil
 	state.loot, state.choices = room, Pack.Choices(room)
 	state.selected = Pack.DefaultPick(room, state.choices)
 	Render()
@@ -663,9 +674,10 @@ local function Fail(message)
 	end
 end
 
--- The Delete & Loot button. Checks once more that the bag slot still holds the same item and
--- the loot is still there, deletes that exact item (by its unique id, so a bag that shifted can
--- never cost a different item), then loots once the game confirms the delete.
+-- The Delete & Loot button. Checks once more that the bag slot still holds the same item, that it
+-- may still be offered (BagsNasty's verdict now, always keep, never offer, quest flags,
+-- settings) and that the loot is still there. Deletes that exact item (by its unique id, so a
+-- bag that shifted can never cost a different item), then loots once the game confirms it.
 function Pack.Confirm()
 	local loot, pick = state.loot, state.choices[state.selected]
 	if state.pending or state.preview or not loot or not pick then
@@ -684,6 +696,13 @@ function Pack.Confirm()
 	if not slot or slot.itemID ~= pick.itemID or (slot.count or 1) ~= pick.count or not guid then
 		Fail("your bags changed, have another look.")
 		Pack.Refresh()
+		return
+	end
+	local facts = Kit.ItemFacts(slot.itemID)
+	local still, why = Pack.Eligible(slot, facts, PYB.Verdict(slot.itemID), nil, pick.bag, pick.slot)
+	if not still then
+		Pack.Refresh()
+		Fail(("%s was not deleted: %s. Have another look."):format(Label(pick), why or "not on offer now"))
 		return
 	end
 	local C = C_Item

@@ -957,6 +957,243 @@ test("PackYerBags: the Delete & Loot key binding presses the button", function()
 	ok(ns.PYB.IsShown())
 end)
 
+-- ---------------------------------------------------------------- BagsNasty's verdicts stay current
+
+local DULL = { name = "Dull Frenzy Scale", quality = 0, sellPrice = 5, classID = 15 }
+
+-- A BagsNasty stand-in. verdicts[itemID] = action and kept[itemID] = true can change at any time.
+-- judged: nil for a BagsNasty without BagsNastyAPI.Judged, else judged[itemID] = true.
+local function FakeBagsNasty(verdicts, judged)
+	local api = { verdicts = verdicts or {}, kept = {} }
+	api.Verdict = function(id)
+		local action = api.verdicts[id]
+		return action and { action = action } or nil
+	end
+	api.IsKept = function(id)
+		return api.kept[id] == true
+	end
+	if judged then
+		api.Judged = function(id)
+			return judged[id] == true
+		end
+	end
+	return api
+end
+
+-- True when the item in bag 0, slot `slot` was deleted.
+local function DeletedSlot(slot, itemID)
+	for _, guid in ipairs(Mock.deleted) do
+		if guid == ("guid:0:%d:%d"):format(slot, itemID) then
+			return true
+		end
+	end
+	return false
+end
+
+test("Delete & Loot re-checks BagsNasty's verdict at the click: an item it keeps now is not deleted", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local api = FakeBagsNasty({ [850] = "VENDOR" })
+	state.bagsNastyAPI = api
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "850,804", "offered while BagsNasty says Sell")
+	eq(ns.PYB.state.selected, 1, "the scale is picked")
+	api.verdicts[850] = "KEEP" -- a quest now asks for it; the window has not been redone yet
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "nothing deleted")
+	eq(ChoiceIDs(ns), "804", "the window is redone without it")
+	ok(logHas(ns, "was not deleted: BagsNasty says Keep"), "logged in plain words")
+	has(_G.PackYerBagsFrame.warn.text, "was not deleted", "said in the window")
+	ns.PYB.Confirm()
+	eq(Mock.deleted[1], "guid:0:2:804", "the next pick still works")
+end)
+
+test("Delete & Loot re-checks always keep, never offer and the game's quest flags at the click", function()
+	local changes = {
+		{ "always keep", function(_, api) api.kept[850] = true end },
+		{ "never offer", function(ns) ns.PYB.db.never[850] = "Dull Frenzy Scale" end },
+		{ "quest item", function(_, _, state) state.bags[0].slots[1].questItem = true end },
+		{ "starts a quest", function(_, _, state) state.bags[0].slots[1].startsQuest = 4321 end },
+	}
+	for _, change in ipairs(changes) do
+		local state = Mock.DefaultState()
+		Mock.Put(state, 0, 1, 850, 1, DULL)
+		local api = FakeBagsNasty({})
+		state.bagsNastyAPI = api
+		local ns = FullBags(state, 900, BILL)
+		eq(ChoiceIDs(ns), "850", change[1] .. ": offered first")
+		change[2](ns, api, state)
+		ns.PYB.Confirm()
+		eq(#Mock.deleted, 0, change[1] .. ": not deleted")
+		ok(logHas(ns, change[1]), change[1] .. ": the reason is logged")
+		eq(ChoiceIDs(ns), "", change[1] .. ": no longer offered")
+	end
+end)
+
+test("The game's quest flags: quest items only when BagsNasty says Trash or Sell, starters until done", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL, { questItem = true })
+	Mock.Put(state, 0, 2, 851, 1, { name = "Old Letter", quality = 1, sellPrice = 5, classID = 15 }, { startsQuest = 77 })
+	local ns = Mock.Login(state)
+	local P, all = ns.PYB, ns.PYB.Categories()
+	local _, why = P.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), nil, all, 0, 1)
+	eq(why, "quest item", "no verdict: kept")
+	ok(P.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), { action = "DISCARD" }, all, 0, 1),
+		"BagsNasty says Trash: may go")
+	_, why = P.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(851), { action = "DISCARD" }, all, 0, 2)
+	eq(why, "starts a quest", "a starter whose quest is not done stays, whatever the verdict")
+	_G.C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 77 end
+	ok(P.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(851), { action = "DISCARD" }, all, 0, 2),
+		"quest done: the starter may go")
+end)
+
+test("The open window is redone when BagsNasty's verdicts change (BagsNasty without Judged)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local api = FakeBagsNasty({ [850] = "VENDOR" })
+	state.bagsNastyAPI = api
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "850,804")
+	api.verdicts[850] = "KEEP"
+	Mock.Fire("QUEST_ACCEPTED", 1, 995001)
+	Mock.Fire("QUEST_LOG_UPDATE")
+	Mock.RunTimers() -- BagsNasty scans, then PackYerBags' wait for it ends
+	ok(ns.PYB.IsShown(), "still open")
+	eq(ChoiceIDs(ns), "804", "the kept item is gone from the window")
+	eq(ns.PYB.state.selected, 1, "the claw is picked")
+	ns.PYB.Confirm()
+	ok(not DeletedSlot(1, 850), "the kept item is never deleted")
+end)
+
+test("The open window is redone when BagsNasty says it has new verdicts (BagsNasty with Judged)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local api = FakeBagsNasty({ [850] = "VENDOR" }, { [850] = true, [804] = true })
+	state.bagsNastyAPI = api
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "850,804")
+	api.verdicts[850] = "REVIEW"
+	ns.PYB.OnVerdictsChanged() -- BagsNasty calls this after each scan
+	eq(ChoiceIDs(ns), "804", "the Maybe item is gone from the window")
+end)
+
+test("An item BagsNasty has not judged yet is never offered (BagsNasty with Judged)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local judged = { [804] = true }
+	state.bagsNastyAPI = FakeBagsNasty({}, judged)
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "804", "the scale is not judged yet")
+	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), nil, ns.PYB.Categories())
+	eq(why, ns.PYB.WAITING)
+	judged[850] = true
+	ns.PYB.OnVerdictsChanged()
+	eq(ChoiceIDs(ns), "850,804", "offered once judged")
+end)
+
+test("Nothing is offered while BagsNasty catches up with a change (BagsNasty without Judged)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	state.bagsNastyAPI = FakeBagsNasty({})
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "850,804", "BagsNasty is up to date")
+	ns.PYB.state.selected = 2 -- the player picks the claw
+	Mock.Put(state, 0, 3, 803, 1, FUR) -- a new item; BagsNasty has not scanned it yet
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(ChoiceIDs(ns), "", "held while BagsNasty catches up")
+	has(_G.PackYerBagsFrame.empty.text, "still checking", "the window says why")
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "nothing deleted")
+	Mock.RunTimers()
+	eq(ChoiceIDs(ns), "850,804,803", "offered again after BagsNasty's scan")
+	eq(ns.PYB.state.selected, 2, "the player's pick is kept")
+	-- In combat BagsNasty does not scan: wait for the fight to end.
+	state.combat = true
+	Mock.Fire("QUEST_LOG_UPDATE")
+	Mock.RunTimers()
+	eq(ChoiceIDs(ns), "", "held during the fight")
+	state.combat = false
+	Mock.Fire("PLAYER_REGEN_ENABLED")
+	eq(ChoiceIDs(ns), "", "held until BagsNasty's scan after the fight")
+	Mock.RunTimers()
+	eq(ChoiceIDs(ns), "850,804,803", "offered after it")
+end)
+
+test("Without BagsNasty's verdicts a bag change holds nothing back", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	local ns = FullBags(state, 900, BILL)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(ChoiceIDs(ns), "850,804", "own rules, no wait")
+end)
+
+test("Blue items that are not gear are offered only when the player allows it", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 860, 1, { name = "Hakkari Bijou", quality = 3, sellPrice = 0, classID = 12 })
+	Mock.Put(state, 0, 2, 861, 1, { name = "Sealed Relic", quality = 3, sellPrice = 100, classID = 12 })
+	Mock.Put(state, 0, 3, 841, 1, { name = "Blue Ring", quality = 3, sellPrice = 40, classID = 4, equipLoc = "INVTYPE_FINGER" })
+	Mock.Put(state, 0, 4, 804, 1, CLAW)
+	state.bagsNastyAPI = FakeBagsNasty({ [860] = "DISCARD", [861] = "VENDOR", [841] = "VENDOR" })
+	state.loadedAddons = { BagsNasty = true }
+	local ns = FullBags(state, 900, BILL)
+	eq(ns.PYB.db.dumpRare, false, "off by default")
+	eq(ChoiceIDs(ns), "804", "BagsNasty's Trash and Sell do not let blue items through")
+	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(860), { action = "DISCARD" },
+		ns.PYB.Categories())
+	eq(why, "blue item")
+	ns.PYB.OpenSettings("offer")
+	local box
+	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
+		local label = rawget(it, "frame") and rawget(it.frame, "label")
+		if label and tostring(rawget(label, "text")):find("Blue Sell and Trash", 1, true) then
+			box = rawget(it, "check")
+		end
+	end
+	ok(box, "a setting for it")
+	eq(box.get(), false, "shows off")
+	box.scripts.OnClick(box)
+	eq(ns.PYB.db.dumpRare, true, "turned on")
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "860,804,861", "now offered; blue gear still follows the gear setting")
+end)
+
+test("Stale verdict repro: a quest accepted while the window is open never costs its item", function()
+	for _, mode in ipairs({ "loot", "makeRoom" }) do
+		local state = Mock.DefaultState()
+		Mock.Put(state, 0, 1, 850, 1, DULL)
+		Mock.Put(state, 0, 2, 25, 1, { name = "Worn Shortsword", quality = 1, sellPrice = 7, classID = 2,
+			equipLoc = "INVTYPE_WEAPON" })
+		local api = FakeBagsNasty({ [850] = "VENDOR" })
+		state.bagsNastyAPI = api
+		local ns
+		if mode == "loot" then
+			ns = FullBags(state, 900, BILL)
+		else
+			ns = Mock.Login(state)
+			Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+		end
+		ok(ns.PYB.IsShown(), mode .. ": open")
+		eq(ns.PYB.state.choices[ns.PYB.state.selected].itemID, 850, mode .. ": the scale is picked")
+		-- The player accepts a quest that asks for the scale; BagsNasty's scan says Keep.
+		api.verdicts[850] = "KEEP"
+		Mock.Fire("QUEST_ACCEPTED", 1, 995001)
+		Mock.Fire("QUEST_LOG_UPDATE")
+		Mock.Fire("BAG_UPDATE_DELAYED")
+		ns.PYB.Confirm() -- pressed before the scan
+		eq(#Mock.deleted, 0, mode .. ": nothing deleted before the scan")
+		Mock.RunTimers()
+		eq(ChoiceIDs(ns), "25", mode .. ": the scale is no longer offered")
+		ns.PYB.Confirm()
+		ok(not DeletedSlot(1, 850), mode .. ": the scale is never deleted")
+	end
+end)
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	os.exit(1)

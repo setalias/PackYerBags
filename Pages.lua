@@ -59,6 +59,7 @@ local function BuildOffer(page)
 	page:Toggle("consumables", "Consumables", "White food, drink, potions and scrolls.")
 	if PYB.HasBagsNasty() then
 		page:Toggle("dump", "Junk, Sell and Trash", "Grey junk and items BagsNasty says to Sell or Trash.")
+		page:Toggle("dumpRare", "Blue Sell and Trash items", "Off: blue items other than gear stay.")
 	else
 		page:Toggle("dump", "Junk", "Grey junk. With BagsNasty: also its Sell and Trash items.")
 	end

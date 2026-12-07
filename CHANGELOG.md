@@ -2,11 +2,18 @@
 
 ## 1.0.3
 
-Clearer logo, more swap choices.
+Clearer logo, more swap choices, safer deletes.
 
 ### Changed
 - Settings logo shows more clearly: its background starts at 70% on the left.
 - Swap window offers 1 to 10 items (default 3), set on its Swap window page.
+- Blue items other than gear are no longer offered unless "Blue Sell and Trash items" is on.
+
+### Fixed
+- Delete & Loot checks the item again at the click: BagsNasty's verdict now, Always keep, never offer and quest flags. If it changed, nothing is deleted and the window is redone.
+- The window is redone when BagsNasty's verdicts change while it is open.
+- Items BagsNasty has not checked yet (just looted, or picked up in combat) are not offered until it has.
+- Quest starters are kept until their quest is done. Quest items go only when BagsNasty says Sell or Trash.
 
 ## 1.0.2
 

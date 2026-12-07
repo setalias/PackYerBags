@@ -14,7 +14,7 @@ Built for WoW: Forever.
 * **Never offer.** Right-click an item in the window and it's never offered again. Manage the list in settings.
 * **Not just loot.** Quest reward, mail or purchase won't fit? It offers to free one slot.
 * **Drag the game's loot window.** It opens where you left it, also with loot at mouse on.
-* **Works with BagsNasty.** With BagsNasty installed, its Sell and Trash items can be offered and its Always keep items never are. BagsNasty also bundles PackYerBags, so you only need one of the two. Have both? You still get one minimap button and one settings window.
+* **Works with BagsNasty.** With BagsNasty installed, its Sell and Trash items can be offered (blue ones only if you allow it), and its Keep, Use, Maybe and Always keep items never are. BagsNasty also bundles PackYerBags, so you only need one of the two. Have both? You still get one minimap button and one settings window.
 * **One switch.** The power button in settings turns all of it off: no swap window, no loot window dragging.
 * **Quiet.** No chat spam: swaps and errors go to a log (`/pyb log`).
 * **Delete & Loot key binding, minimap button and AddOn Compartment entry.**
