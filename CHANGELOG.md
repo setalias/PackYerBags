@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1
+
+QuestieDB comes along.
+
+### Changed
+- The CurseForge app now installs QuestieDB with PackYerBags, so finished quest items can be offered out of the box. Without it, quest items are kept.
+
 ## 1.1.0
 
 BagsNasty's quest smarts, built in.
