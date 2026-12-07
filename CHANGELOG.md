@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
-
-### Added
-- "Darkmoon Faire turn-ins" setting (off by default): turn it on to let paws, tails, plumes and crafted ticket goods be offered. Tickets, decks and cards are never offered.
+## 1.1.4
 
 ### Fixed
 - Right-click menus (Never offer, setting lists) open in front of the windows, not behind them.
+
+## 1.1.3
+
+### Added
+- "Darkmoon Faire turn-ins" setting (off by default): turn it on to let paws, tails, plumes and crafted ticket goods be offered. Tickets, decks and cards are never offered.
 
 ## 1.1.2
 
