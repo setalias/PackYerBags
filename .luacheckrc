@@ -27,6 +27,8 @@ read_globals = {
 	"C_AddOns",
 	"C_CurrencyInfo",
 	"C_Item",
+	"C_Container",
+	"C_QuestLog",
 	"C_Timer",
 	"CreateFrame",
 	"UIParent",

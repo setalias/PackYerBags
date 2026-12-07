@@ -38,6 +38,7 @@ PYB.DEFAULTS = {
 	tradeGoods = true, -- white trade goods and cooking materials
 	consumables = true, -- white food, drink, potions, scrolls
 	dump = true, -- grey junk and items BagsNasty says to Sell or Trash
+	dumpRare = false, -- also blue (non-gear) items BagsNasty says to Sell or Trash
 	scale = 1, -- swap window size (0.5 to 1.5)
 	choices = 3, -- how many bag items the window offers (1 to 10)
 	upgrades = true, -- mark Pawn gear upgrades (scales in pawn1 / pawn2)
@@ -214,6 +215,76 @@ function PYB.Verdict(itemID)
 	return nil
 end
 
+-- Has BagsNasty judged this item in its latest scan? Without BagsNasty's verdicts (not installed,
+-- or 2.0 with none) PackYerBags' own rules decide, so always true. A BagsNasty that can say
+-- (BagsNastyAPI.Judged) is asked. Otherwise false while BagsNasty may still be catching up with a
+-- bag or quest change (PYB.settling): an item it has not judged yet is never offered.
+function PYB.Judged(itemID)
+	local api = _G.BagsNastyAPI
+	if type(api) ~= "table" or type(api.Verdict) ~= "function" then
+		return true
+	end
+	if type(api.Judged) == "function" then
+		local ok, judged = pcall(api.Judged, itemID)
+		return ok and judged == true
+	end
+	return not PYB.settling
+end
+
+-- Events after which BagsNasty scans again (its RESCAN_EVENTS, plus a quest accepted). Its scan
+-- runs half a second after the last one, and waits while in combat.
+PYB.RESCAN_EVENTS = { "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN",
+	"QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED" }
+PYB.SETTLE = 1 -- seconds after the last of those before BagsNasty's verdicts count again
+PYB.settling = false
+local settleToken = 0
+
+-- A bag or quest change: BagsNasty's verdicts may be out of date until it has scanned again.
+-- An open window is redone at once, so it shows the wait.
+function PYB.Unsettle()
+	local was = PYB.settling
+	PYB.settling = true
+	if not was and PYB.OnVerdictsChanged then
+		PYB.OnVerdictsChanged()
+	end
+	settleToken = settleToken + 1
+	local token = settleToken
+	C_Timer.After(PYB.SETTLE, function()
+		-- One more step, so this always runs after BagsNasty's own scan timer.
+		C_Timer.After(0, function()
+			if token == settleToken then
+				PYB.Settle()
+			end
+		end)
+	end)
+end
+
+-- BagsNasty has had time to scan: its verdicts count again and an open window is redone. It
+-- does not scan in combat, so this waits for combat to end.
+function PYB.Settle()
+	if Kit.InCombat() then
+		return -- combat's end unsettles again (PYB.WatchBagsNasty)
+	end
+	PYB.settling = false
+	if PYB.OnVerdictsChanged then
+		PYB.OnVerdictsChanged()
+	end
+end
+
+-- Follows the changes BagsNasty rescans for, so PackYerBags knows when its verdicts may be old.
+-- Also waits for BagsNasty's first scan after login.
+function PYB.WatchBagsNasty()
+	for _, event in ipairs(PYB.RESCAN_EVENTS) do
+		PYB.On(event, PYB.Unsettle)
+	end
+	PYB.On("PLAYER_REGEN_ENABLED", function()
+		if PYB.settling then
+			PYB.Unsettle()
+		end
+	end)
+	PYB.Unsettle()
+end
+
 -- True when the player marked the item "always keep" in BagsNasty.
 function PYB.AlwaysKept(itemID)
 	local api = _G.BagsNastyAPI
@@ -256,7 +327,7 @@ end)
 local function Start()
 	PYB.running = true
 	_G.PackYerBags = PYB
-	for _, setup in ipairs({ PYB.Setup, PYB.SetupOptions }) do
+	for _, setup in ipairs({ PYB.WatchBagsNasty, PYB.Setup, PYB.SetupOptions }) do
 		local ok, err = pcall(setup)
 		if not ok then
 			PYB.Fault("setup: " .. tostring(err))

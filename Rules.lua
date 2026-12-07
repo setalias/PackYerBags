@@ -7,11 +7,13 @@
 -- Nothing is ever deleted without that button press. The player picks what can be offered
 -- (Pack.Categories): weapons and armor by quality (grey and white by default, never epic or
 -- better), white trade goods and cooking materials, white consumables, and grey junk plus items
--- BagsNasty (when installed) judged Trash or Sell. Never: gear Pawn calls an upgrade, equipment set pieces,
--- looks not yet collected, materials that still give skill points, bags, gems, recipes, quivers,
--- keys, pets, mounts, holiday items, locked items, items with no vendor price, anything
--- BagsNasty says to Keep, Use or Maybe, anything marked to always keep, and anything on the
--- never-offer list (right-click an item in the window).
+-- BagsNasty (when installed) judged Trash or Sell (blue ones only when the player allows it).
+-- Never: gear Pawn calls an upgrade, equipment set pieces, looks not yet collected, materials
+-- that still give skill points, bags, gems, recipes, quivers, keys, pets, mounts, holiday
+-- items, locked items, items with no vendor price, anything BagsNasty says to Keep, Use or
+-- Maybe or has not judged yet, quest starters, quest items BagsNasty did not call Trash or
+-- Sell, anything marked to always keep, and anything on the never-offer list (right-click an
+-- item in the window). Delete & Loot checks all of it again.
 --
 -- This file: the rules (Pack.Eligible, Pack.Value, Pack.Choices), plain functions tests drive
 -- without frames. The window is in Swap.lua.
@@ -54,8 +56,10 @@ local CLASS_MISC = 15
 
 -- BagsNasty verdicts that mean "get rid of it".
 local DUMP = { DISCARD = true, VENDOR = true }
--- Verdicts that mean "hold on to it": never offered.
-local HOLD = { KEEP = true, USE = true, REVIEW = true }
+-- Verdicts that mean "hold on to it": never offered. Value: the label players see.
+local HOLD = { KEEP = "Keep", USE = "Use", REVIEW = "Maybe" }
+-- Eligible's reason for an item BagsNasty has not judged yet.
+Pack.WAITING = "BagsNasty has not checked it yet"
 
 -- -------------------------------------------------------------------- settings
 
@@ -96,6 +100,7 @@ function Pack.Categories(overrides)
 		tradeGoods = db.tradeGoods ~= false,
 		consumables = db.consumables ~= false,
 		dump = db.dump ~= false,
+		rare = db.dumpRare == true, -- blue (and better) items that are not gear
 	}
 	for k, v in pairs(overrides or {}) do
 		cats[k] = v
@@ -137,9 +142,16 @@ function Pack.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 	if PYB.AlwaysKept(itemID) then
 		return false, "always keep"
 	end
+	if not PYB.Judged(itemID) then
+		return false, Pack.WAITING
+	end
 	local action = verdict and verdict.action
 	if HOLD[action] then
-		return false, "BagsNasty says " .. action
+		return false, "BagsNasty says " .. HOLD[action]
+	end
+	local quest = bag and slotIndex and Pack.QuestFlag(bag, slotIndex, DUMP[action])
+	if quest then
+		return false, quest
 	end
 	if NEVER_CLASS[facts.classID] or (facts.classID == CLASS_MISC and NEVER_MISC[facts.subclassID or -1]) then
 		return false, "protected kind of item"
@@ -165,6 +177,10 @@ function Pack.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 			return false, kept
 		end
 		return true
+	end
+	-- Blue and better that is not gear: only when the player allows it.
+	if (quality or 0) >= 3 and not cats.rare then
+		return false, "blue item"
 	end
 	if quality == 0 then
 		if facts.classID == CLASS_QUEST and not DUMP[action] then
@@ -203,6 +219,33 @@ function Pack.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 		return true
 	end
 	return false, "not junk"
+end
+
+-- The game's own quest flags for a bag slot, as a reason not to offer it, or nil. A quest starter
+-- is kept until its quest is done. A quest item only goes when BagsNasty called it Trash or Sell
+-- (dump true).
+function Pack.QuestFlag(bag, slotIndex, dump)
+	local C = C_Container
+	if type(C) ~= "table" or type(C.GetContainerItemQuestInfo) ~= "function" then
+		return nil
+	end
+	local ok, info = pcall(C.GetContainerItemQuestInfo, bag, slotIndex)
+	if not ok or type(info) ~= "table" or Kit.IsSecret(info) then
+		return nil
+	end
+	local questID = Number(info.questID)
+	if questID and questID > 0 then
+		local Q = C_QuestLog
+		local done = type(Q) == "table" and type(Q.IsQuestFlaggedCompleted) == "function"
+			and select(2, pcall(Q.IsQuestFlaggedCompleted, questID))
+		if Kit.Known(done) ~= true then
+			return "starts a quest"
+		end
+	end
+	if Kit.Known(info.isQuestItem) == true and not dump then
+		return "quest item"
+	end
+	return nil
 end
 
 -- What a stack is worth in copper: the better of its vendor price and a recent auction price
@@ -463,15 +506,14 @@ function Pack.UpgradeFor(link)
 	return best
 end
 
--- BagsNasty's verdict for an item, when BagsNasty is installed (Core.lua).
-local VerdictFor = PYB.Verdict
-
 -- Every bag item that may be offered to make room for `loot` ({ itemID, family }), cheapest
--- first: { bag, slot, itemID, link, name, icon, count, value, guid }.
+-- first: { bag, slot, itemID, link, name, icon, count, value, guid }. Pack.waiting: true when an
+-- item was held back only because BagsNasty has not judged it yet.
 function Pack.Candidates(loot)
 	local C = Kit
 	local cats = Pack.Categories()
 	local out = {}
+	Pack.waiting = false
 	for _, bag in ipairs(C.CarriedBags()) do
 		local _, family = C.FreeSlots(bag)
 		if Pack.Fits(family, loot.family) then
@@ -479,7 +521,9 @@ function Pack.Candidates(loot)
 				local slot = C.SlotItem(bag, slotIndex)
 				if slot and slot.itemID ~= loot.itemID then
 					local facts = C.ItemFacts(slot.itemID)
-					if Pack.Eligible(slot, facts, VerdictFor(slot.itemID), cats, bag, slotIndex) then
+					local eligible, why = Pack.Eligible(slot, facts, PYB.Verdict(slot.itemID), cats, bag, slotIndex)
+					Pack.waiting = Pack.waiting or why == Pack.WAITING
+					if eligible then
 						local value = Pack.Value(slot.itemID, slot.count, facts, slot.isBound)
 						if value then
 							out[#out + 1] = {
