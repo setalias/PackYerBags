@@ -264,11 +264,10 @@ local function DropdownControl(parent, list, get, set, emptyText)
 		b:SetAlpha(#entries > 0 and 1 or 0.5)
 	end
 	b:SetScript("OnClick", function(self)
-		local M = _G.MenuUtil
-		if #list() == 0 or type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
+		if #list() == 0 then
 			return
 		end
-		M.CreateContextMenu(self, function(_, root)
+		Kit.ContextMenu(self, function(_, root)
 			-- A long list scrolls instead of filling the screen.
 			if root.SetScrollMode then
 				root:SetScrollMode(300)
