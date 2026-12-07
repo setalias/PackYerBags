@@ -19,7 +19,7 @@ function PYB.Settings()
 				return PYB.db
 			end,
 			header = { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024, texHeight = 512,
-				margin = 4, x = 8 },
+				margin = 4, x = 8, fadeFrom = 0.7 },
 			pages = PYB.OWN_PAGES,
 			onError = PYB.Fault,
 		})

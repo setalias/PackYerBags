@@ -2,10 +2,11 @@
 
 ## 1.0.3
 
-More swap choices.
+More swap choices, clearer banner.
 
 ### Changed
 - Choose how many items the swap window offers, 1 to 10 (Swap window page, default 3).
+- Settings banner shows more clearly: its background starts at 70% on the left.
 
 ## 1.0.2
 
