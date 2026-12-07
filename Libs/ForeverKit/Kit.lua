@@ -5,7 +5,7 @@
 -- This file: secret-value guards, text helpers, money, events, the log and saved window spots.
 -- Nothing here reads the game at file scope.
 
-local MAJOR, MINOR = "ForeverKit-1", 4 -- raise on every kit change, so the newest copy wins
+local MAJOR, MINOR = "ForeverKit-1", 5 -- raise on every kit change, so the newest copy wins
 
 local ADDON, ns = ...
 local Kit = LibStub:NewLibrary(MAJOR, MINOR)
@@ -192,5 +192,44 @@ function Kit.RestorePoint(db, frame, key)
 	end
 	frame:ClearAllPoints()
 	frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+	return true
+end
+
+-- -------------------------------------------------------------------- right-click menus
+
+-- Menus lifted by Kit.LiftMenu: [menu] = the strata it had, put back when it closes (the game
+-- reuses menu frames for every addon's menus).
+local lifted = setmetatable({}, { __mode = "k" })
+
+-- Puts a game menu above every window, ours included: our windows sit in FULLSCREEN_DIALOG (over
+-- the settings window), where the game's menus open too and so ended up behind them.
+function Kit.LiftMenu(menu)
+	if type(menu) ~= "table" or type(menu.SetFrameStrata) ~= "function" then
+		return
+	end
+	if not lifted[menu] then
+		lifted[menu] = menu.GetFrameStrata and menu:GetFrameStrata() or "FULLSCREEN_DIALOG"
+		if menu.HookScript then
+			menu:HookScript("OnHide", function(self)
+				if lifted[self] then
+					self:SetFrameStrata(lifted[self])
+				end
+			end)
+		end
+	end
+	menu:SetFrameStrata("TOOLTIP")
+	if menu.Raise then
+		menu:Raise()
+	end
+end
+
+-- Opens the game's right-click menu (MenuUtil.CreateContextMenu) at owner, above our windows.
+-- generator(owner, root) fills it. Returns false when the client has no such menus.
+function Kit.ContextMenu(owner, generator)
+	local M = _G.MenuUtil
+	if type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
+		return false
+	end
+	Kit.LiftMenu(M.CreateContextMenu(owner, generator))
 	return true
 end

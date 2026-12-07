@@ -137,17 +137,15 @@ local function ChoiceMenu(row)
 	if not c then
 		return
 	end
-	local M = _G.MenuUtil
-	if type(M) ~= "table" or type(M.CreateContextMenu) ~= "function" then
-		Pack.NeverOffer(c.itemID, c.name) -- no menus on this client: right-click is the action
-		return
-	end
-	M.CreateContextMenu(row, function(_, root)
+	local opened = Kit.ContextMenu(row, function(_, root)
 		root:CreateTitle(c.name or ("item " .. c.itemID))
 		root:CreateButton("Never offer this item", function()
 			Pack.NeverOffer(c.itemID, c.name)
 		end)
 	end)
+	if not opened then
+		Pack.NeverOffer(c.itemID, c.name) -- no menus on this client: right-click is the action
+	end
 end
 
 -- A plain, compact panel: the loot on top, the three choices under it, the note and two buttons.

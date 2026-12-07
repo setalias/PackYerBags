@@ -1220,6 +1220,28 @@ test("Blue items that are not gear are offered only when the player allows it", 
 	eq(ChoiceIDs(ns), "860,804,861", "now offered; blue gear still follows the gear setting")
 end)
 
+test("right-click menus open above our windows, and give the strata back when they close", function()
+	local state = Mock.DefaultState()
+	FullBags(state, 900, BILL)
+	local menu = { strata = "FULLSCREEN_DIALOG", hooks = {} }
+	function menu:SetFrameStrata(s) self.strata = s end
+	function menu:GetFrameStrata() return self.strata end
+	function menu:HookScript(event, fn) self.hooks[event] = fn end
+	local built
+	_G.MenuUtil = { CreateContextMenu = function(owner, gen)
+		built = owner
+		gen(owner, { CreateTitle = function() end, CreateButton = function() end })
+		return menu
+	end }
+	ok(Kit().ContextMenu("row", function() end), "opened")
+	_G.MenuUtil = nil
+	eq(built, "row")
+	eq(menu.strata, "TOOLTIP", "above FULLSCREEN_DIALOG windows")
+	menu.hooks.OnHide(menu)
+	eq(menu.strata, "FULLSCREEN_DIALOG", "the shared menu frame gets its strata back")
+	eq(Kit().ContextMenu("row", function() end), false, "no menus on this client")
+end)
+
 test("Darkmoon Faire turn-ins are offered only when the player allows it, never tickets", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 5134, 5, { name = "Small Furry Paw", quality = 0, sellPrice = 26, classID = 15, maxStack = 10 })
