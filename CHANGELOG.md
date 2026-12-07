@@ -13,7 +13,10 @@ Clearer logo, more swap choices, safer deletes.
 - Delete & Loot checks the item again at the click: BagsNasty's verdict now, Always keep, never offer and quest flags. If it changed, nothing is deleted and the window is redone.
 - The window is redone when BagsNasty's verdicts change while it is open.
 - Items BagsNasty has not checked yet (just looted, or picked up in combat) are not offered until it has.
-- Quest starters are kept until their quest is done. Quest items go only when BagsNasty says Sell or Trash.
+- Quest starters are kept until their quest is done. Quest items are never offered, unless BagsNasty is installed and says Sell or Trash.
+
+### With BagsNasty installed
+- PackYerBags uses BagsNasty's verdicts. Items it calls Sell or Trash can be offered, including finished quest leftovers the game still flags, and anything on its Always keep list never is. Without BagsNasty only the game's own flags are used, so fewer items are offered.
 
 ## 1.0.2
 
