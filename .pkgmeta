@@ -4,6 +4,12 @@ manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
 
+# QuestieDB (the standalone data library, not the Questie addon) is installed with PackYerBags by
+# the CurseForge app, for BagsNasty's quest decisions. The TOC keeps it optional, so a manual
+# install without it still loads (quest items are then kept).
+required-dependencies:
+  - questiedb
+
 ignore:
   - README.md
   - tests
