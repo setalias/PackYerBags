@@ -99,6 +99,9 @@ local function NewFrame(kind, name)
 	function f:GetText()
 		return self.text
 	end
+	function f:SetHeight(h)
+		self.height = h
+	end
 	function f:SetJustifyH(h)
 		self.justifyH = h
 	end

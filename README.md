@@ -6,7 +6,7 @@ Built for WoW: Forever.
 
 ## Features
 
-* **Swap in one click.** The loot on top, your three cheapest offerable items under it, each with its value. The cheapest is picked when it's worth less than the loot.
+* **Swap in one click.** The loot on top, your three cheapest offerable items under it (or 1 to 10, your pick), each with its value. The cheapest is picked when it's worth less than the loot.
 * **Honest about value.** When everything is worth more than the loot, the window says so in red and picks nothing. Stacks show the price per item. Recent Auctionator prices count when installed.
 * **You choose what can go.** Gear by quality (grey and white on, green and blue off, epic never), gear only in dungeons, trade goods and cooking, white consumables, and junk.
 * **Never the wrong thing.** Never Pawn upgrades, equipment set pieces, looks you haven't collected, materials that still give skill points, quest items, keys, bags, recipes, gems, pets or mounts.

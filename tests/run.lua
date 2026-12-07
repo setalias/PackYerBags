@@ -378,6 +378,13 @@ test("PackYerBags offers the three cheapest junk items worth less than the loot,
 	ok(not rawget(swap.out.value, "text"):find("each"), "totals only under the icons")
 	eq(rawget(swap.out.value, "justifyH"), "RIGHT", "left value runs leftward")
 	eq(rawget(swap["in"].value, "justifyH"), "LEFT", "right value runs rightward")
+	local short = rawget(_G.PackYerBagsFrame, "height")
+	ns.PYB.db.choices = 5 -- Swap window page: Items offered
+	ns.PYB.Refresh()
+	eq(#ns.PYB.state.choices, 5, "five offered")
+	eq(rawget(_G.PackYerBagsFrame, "height"), short + 2 * 32, "the window grows two rows")
+	ns.PYB.db.choices = 3
+	ns.PYB.Refresh()
 	eq(rawget(_G.PackYerBagsFrame.note, "text"), "", "no text line when an item is picked")
 end)
 
