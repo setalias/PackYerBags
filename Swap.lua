@@ -155,7 +155,7 @@ end
 local PAD, WIDTH = 8, 330
 local ROW_W, ROW_H = WIDTH - PAD * 2, 30
 local ROWS_TOP = 50 -- below the loot row and its divider
-local HEIGHT = 240
+local HEIGHT = 240 -- with three choice rows; each row more or less adds or takes ROW_H + 2
 local SWAP_ICON = 22
 
 -- Icon, name (left) and value (right) on one line; used for the loot and for each choice.
@@ -448,6 +448,7 @@ end
 
 Render = function()
 	local loot = state.loot
+	frame:SetHeight(HEIGHT + (Pack.ChoiceCount() - 3) * (ROW_H + 2))
 	local room = loot.makeRoom
 	frame.ok:SetText(room and "Delete" or "Delete & Loot")
 	frame.lootButton.icon:SetTexture(loot.icon or "Interface\\Icons\\INV_Misc_QuestionMark")

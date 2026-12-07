@@ -22,7 +22,13 @@ local Kit = LibStub("ForeverKit-1")
 
 local Pack = PYB
 
-Pack.CHOICES = 3 -- how many bag items the window offers
+Pack.CHOICES, Pack.CHOICES_MAX = 3, 10 -- how many bag items the window offers: default, most
+
+-- How many bag items the window offers (the setting, 1 to CHOICES_MAX).
+function Pack.ChoiceCount()
+	local n = math.floor(tonumber(PYB.db and PYB.db.choices) or Pack.CHOICES)
+	return math.max(1, math.min(Pack.CHOICES_MAX, n))
+end
 Pack.AUCTION_DAYS = 7 -- Auctionator prices older than this are ignored
 Pack.AUCTION_CUT = 0.95 -- what an auction pays after the house's cut
 Pack.WAIT = 3 -- seconds to wait for the game to confirm a delete
@@ -507,13 +513,13 @@ function Pack.Candidates(loot)
 	return out
 end
 
--- The cheapest candidates, at most Pack.CHOICES, whatever they are worth: the window shows
+-- The cheapest candidates, at most Pack.ChoiceCount(), whatever they are worth: the window shows
 -- them even when they are all worth more than the loot (then nothing is picked for the player).
 function Pack.Choices(loot)
 	local out = {}
 	for _, c in ipairs(Pack.Candidates(loot)) do
 		out[#out + 1] = c
-		if #out == Pack.CHOICES then
+		if #out >= Pack.ChoiceCount() then
 			break
 		end
 	end

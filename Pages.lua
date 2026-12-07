@@ -29,6 +29,14 @@ local function BuildSwap(page)
 		function(v)
 			return v .. "%"
 		end)
+	page:Slider("Items offered", "How many items from your bags the window shows.", 1, Pack.CHOICES_MAX, 1,
+		function()
+			return Pack.ChoiceCount()
+		end,
+		function(v)
+			PYB.db.choices = v
+		end,
+		tostring)
 	page:Buttons({ { "Preview swap", 120, function()
 		Pack.Preview()
 	end } })
