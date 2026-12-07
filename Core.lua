@@ -204,12 +204,32 @@ end
 
 -- -------------------------------------------------------------------- BagsNasty
 
--- BagsNasty's verdict for an item ({ action = "DISCARD" | "VENDOR" | "KEEP" | ... }) when
--- BagsNasty is installed and has judged it, else nil.
-function PYB.Verdict(itemID)
+-- True when BagsNasty is installed and gives verdicts (BagsNastyAPI.Verdict).
+function PYB.BagsNastyJudges()
 	local api = _G.BagsNastyAPI
-	if type(api) == "table" and type(api.Verdict) == "function" then
-		local ok, verdict = pcall(api.Verdict, itemID)
+	return type(api) == "table" and type(api.Verdict) == "function"
+end
+
+-- Who judges items: BagsNasty when installed (BagsNastyAPI), else PackYerBags' own copy of
+-- BagsNasty's engine once it runs (Brain.lua), else nobody (nil): then only the game's own
+-- flags count.
+function PYB.Judge()
+	if PYB.BagsNastyJudges() then
+		return _G.BagsNastyAPI
+	end
+	local brain = PYB.Brain
+	if type(brain) == "table" and brain.active then
+		return brain
+	end
+	return nil
+end
+
+-- BagsNasty's verdict for an item ({ action = "DISCARD" | "VENDOR" | "KEEP" | ... }), from
+-- BagsNasty or PackYerBags' copy of its engine (PYB.Judge), else nil.
+function PYB.Verdict(itemID)
+	local judge = PYB.Judge()
+	if judge then
+		local ok, verdict = pcall(judge.Verdict, itemID)
 		return ok and type(verdict) == "table" and verdict or nil
 	end
 	return nil
@@ -220,8 +240,8 @@ end
 -- (BagsNastyAPI.Judged) is asked. Otherwise false while BagsNasty may still be catching up with a
 -- bag or quest change (PYB.settling): an item it has not judged yet is never offered.
 function PYB.Judged(itemID)
-	local api = _G.BagsNastyAPI
-	if type(api) ~= "table" or type(api.Verdict) ~= "function" then
+	local api = PYB.Judge()
+	if not api then
 		return true
 	end
 	if type(api.Judged) == "function" then
@@ -288,7 +308,10 @@ end
 -- True when the player marked the item "always keep" in BagsNasty.
 function PYB.AlwaysKept(itemID)
 	local api = _G.BagsNastyAPI
-	if type(api) == "table" and type(api.IsKept) == "function" then
+	if type(api) ~= "table" or type(api.IsKept) ~= "function" then
+		api = PYB.Judge()
+	end
+	if api and type(api.IsKept) == "function" then
 		local ok, kept = pcall(api.IsKept, itemID)
 		return ok and kept == true
 	end
@@ -341,6 +364,13 @@ if PYB.standalone then
 		PYB.InitStandaloneDB()
 		PYB.QuietOldBagsNasty()
 		Start()
+		-- Without BagsNasty, its engine runs here unseen (Brain.lua).
+		if PYB.Brain then
+			local ok, err = pcall(PYB.Brain.Start)
+			if not ok then
+				PYB.Fault("decisions: " .. tostring(err))
+			end
+		end
 	end)
 end
 

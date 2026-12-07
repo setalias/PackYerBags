@@ -561,6 +561,8 @@ test("PackYerBags: no delete when the bag slot changed or the loot is gone", fun
 	Mock.Put(state, 0, 1, 804, 1, CLAW) -- something else now sits in that slot
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 0, "slot changed")
+	Mock.Fire("BAG_UPDATE_DELAYED") -- the bag change the game reports; the new item is judged
+	Mock.RunTimers()
 	ns.PYB.Refresh()
 	state.loot = {}
 	ns.PYB.Confirm()
@@ -1124,13 +1126,68 @@ test("Nothing is offered while BagsNasty catches up with a change (BagsNasty wit
 	eq(ChoiceIDs(ns), "850,804,803", "offered after it")
 end)
 
-test("Without BagsNasty's verdicts a bag change holds nothing back", function()
+test("Without BagsNasty its engine runs inside PackYerBags: a new item waits for its scan", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 850, 1, DULL)
 	local ns = FullBags(state, 900, BILL)
+	ok(ns.PYB.Brain.active, "the engine runs")
 	Mock.Put(state, 0, 2, 804, 1, CLAW)
 	Mock.Fire("BAG_UPDATE_DELAYED")
-	eq(ChoiceIDs(ns), "850,804", "own rules, no wait")
+	eq(ChoiceIDs(ns), "850", "held until judged")
+	Mock.RunTimers()
+	eq(ChoiceIDs(ns), "850,804", "offered after the scan")
+end)
+
+-- QuestieDB with four quests: 2001 done (asks for 7001), 2002 in the log (asks for 7002), 2003
+-- started by 7003 (not done), 2004 done (its item 7004 summons a creature).
+local function QuestState()
+	local state = Mock.DefaultState()
+	state.questieData = {
+		quests = {
+			[2001] = { name = "Done Deal", questLevel = 48, objectives = { nil, nil, { { 7001 } } } },
+			[2002] = { name = "Still Going", questLevel = 48, objectives = { nil, nil, { { 7002 } } } },
+			[2003] = { name = "Not Yet", questLevel = 48, startedBy = { nil, nil, { 7003 } } },
+			[2004] = { name = "Called Up", questLevel = 48, objectives = { nil, nil, { { 7004 } } } },
+		},
+		items = {},
+	}
+	state.completed[2001], state.completed[2004] = true, true
+	state.quests = { { questID = 2002, title = "Still Going", level = 48,
+		objectives = { { text = "Ledger: 0/1", type = "item", numFulfilled = 0, numRequired = 1 } } } }
+	Mock.Put(state, 0, 1, 7001, 1, { name = "Spent Token", quality = 1, sellPrice = 25, classID = 12 })
+	Mock.Put(state, 0, 2, 7002, 1, { name = "Ledger", quality = 1, sellPrice = 10, classID = 12 })
+	Mock.Put(state, 0, 3, 7003, 1, { name = "Odd Letter", quality = 1, sellPrice = 5, classID = 12 },
+		{ startsQuest = 2003 })
+	Mock.Put(state, 0, 4, 7004, 1, { name = "Calling Horn", quality = 1, sellPrice = 30, classID = 12,
+		use = "Summon the beast.", spellID = 99, spellName = "Summon Beast" })
+	Mock.Put(state, 0, 5, 804, 1, CLAW)
+	return state
+end
+
+test("Without BagsNasty: its engine inside PackYerBags offers a finished quest leftover, never quest items still needed", function()
+	local state = QuestState()
+	local ns = FullBags(state, 900, BILL)
+	ok(ns.PYB.Brain.active, "the engine runs")
+	local verdict = ns.PYB.Verdict(7001)
+	eq(verdict and verdict.action, "VENDOR", "finished quest leftover reads Sell")
+	eq(ChoiceIDs(ns), "804,7001", "the leftover is offered; the quest in the log, the starter and the summoner are not")
+	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 4), Kit().ItemFacts(7004), ns.PYB.Verdict(7004), nil, 0, 4)
+	has(why, "Maybe", "the summoning item reads Maybe")
+end)
+
+test("Without BagsNasty or QuestieDB: quest items are never offered", function()
+	local state = QuestState()
+	state.questieData = nil
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "804", "only the junk")
+end)
+
+test("With BagsNasty installed its engine copy in PackYerBags never starts: BagsNasty decides", function()
+	local state = QuestState()
+	state.bagsNastyAPI = { Verdict = function() return nil end, Judged = function() return true end }
+	local ns = FullBags(state, 900, BILL)
+	ok(not ns.PYB.Brain.active, "asleep")
+	eq(ChoiceIDs(ns), "804", "BagsNasty said nothing about the token, so it stays")
 end)
 
 test("Blue items that are not gear are offered only when the player allows it", function()
