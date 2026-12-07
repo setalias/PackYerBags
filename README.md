@@ -6,19 +6,25 @@ Built for WoW: Forever.
 
 ## Features
 
-* **Swap in one click.** The loot on top, your three cheapest offerable items under it (or 1 to 10, your pick), each with its value. The cheapest is picked when it's worth less than the loot.
-* **Honest about value.** When everything is worth more than the loot, the window says so in red and picks nothing. Stacks show the price per item. Recent Auctionator prices count when installed.
-* **You choose what can go.** Gear by quality (grey and white on, green and blue off, epic never), gear only in dungeons, trade goods and cooking, white consumables, and junk.
-* **Never the wrong thing.** Never Pawn upgrades, equipment set pieces, looks you haven't collected, materials that still give skill points, quest items you still need, quest starters before their quest is done, keys, bags, recipes, gems, pets or mounts.
-* **Knows your quest items.** BagsNasty's keep-or-dump smarts are built in and work quietly in the background. With QuestieDB installed, quest items you're done with can be offered. Quest items you still need, summoning items and keys never are.
-* **Smart about loot.** Loot a quest needs or a Pawn upgrade always gets a pick (one or two Pawn scales, custom ones too). Several items on the corpse? Click the loot to switch. Herb and other profession bags are understood.
-* **Never offer.** Right-click an item in the window and it's never offered again. Manage the list in settings.
-* **Not just loot.** Quest reward, mail or purchase won't fit? It offers to free one slot.
-* **Drag the game's loot window.** It opens where you left it, also with loot at mouse on.
-* **Works with BagsNasty.** With BagsNasty installed, its verdicts decide: its Sell and Trash items can be offered (blue ones only if you allow it), and its Keep, Use, Maybe and Always keep items never are. BagsNasty also bundles PackYerBags, so you only need one of the two. Have both? You still get one minimap button and one settings window.
-* **One switch.** The power button in settings turns all of it off: no swap window, no loot window dragging.
-* **Quiet.** No chat spam: swaps and errors go to a log (`/pyb log`).
-* **Delete & Loot key binding, minimap button and AddOn Compartment entry.**
+* **Swap in one click.** Loot on top, your cheapest items below, each with its value.
+* **Pick how many.** Three items by default, up to ten.
+* **Honest about value.** If nothing is cheaper than the loot, it says so and picks nothing.
+* **Auction prices.** Recent Auctionator prices count when installed.
+* **You choose what can go.** Gear by quality, trade goods, white consumables and junk.
+* **Never the wrong thing.** Never Pawn upgrades, set pieces, uncollected looks, keys, bags, recipes, gems, pets or mounts.
+* **Knows your quest items.** BagsNasty's smarts are built in. With QuestieDB, finished quest items can go.
+* **Checked at the click.** The item is checked again the moment you press Delete & Loot.
+* **Quest loot first.** Loot a quest needs or a Pawn upgrade always gets a pick.
+* **Several items?** Click the loot to switch.
+* **Profession bags.** Herb bags and other profession bags are understood.
+* **Never offer.** Right-click an item and it's never offered again.
+* **Not just loot.** Quest reward, mail or purchase won't fit? It frees one slot.
+* **Movable loot window.** The game's loot window opens where you left it.
+* **Works with BagsNasty.** With BagsNasty installed, its verdicts and Always keep list decide.
+* **One addon is enough.** BagsNasty bundles PackYerBags. Have both? One button, one settings window.
+* **One switch.** The power button turns all of it off.
+* **Quiet.** No chat spam. Swaps and errors go to `/pyb log`.
+* **Key binding, minimap button and AddOn Compartment entry.**
 
 ## Getting started
 
