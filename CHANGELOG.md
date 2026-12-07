@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- "Darkmoon Faire turn-ins" setting (off by default): turn it on to let paws, tails, plumes and crafted ticket goods be offered. Tickets, decks and cards are never offered.
+
+## 1.1.2
+
+Darkmoon Faire items stay.
+
 ### Fixed
 - Darkmoon Faire turn-ins (paws, tails, plumes, bat eyes, scorpid blood, tickets, decks, cards, crafted ticket goods) are never offered. Sayge's fortunes that start no quest can be.
 

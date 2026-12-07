@@ -101,11 +101,33 @@ function Pack.Categories(overrides)
 		consumables = db.consumables ~= false,
 		dump = db.dump ~= false,
 		rare = db.dumpRare == true, -- blue (and better) items that are not gear
+		faire = db.dumpFaire == true, -- Darkmoon Faire turn-ins
 	}
 	for k, v in pairs(overrides or {}) do
 		cats[k] = v
 	end
 	return cats
+end
+
+-- True when BagsNasty keeps the item only because the Darkmoon Faire takes it for tickets: Keep,
+-- every reason is a Darkmoon Faire quest, and no quest of any other kind is still ahead or in the
+-- log.
+function Pack.FaireOnly(verdict)
+	if type(verdict) ~= "table" or verdict.action ~= "KEEP" or type(verdict.reasons) ~= "table"
+		or #verdict.reasons == 0 then
+		return false
+	end
+	for _, code in ipairs(verdict.reasons) do
+		if code ~= "SEASONAL_QUEST" then
+			return false
+		end
+	end
+	for _, q in ipairs(type(verdict.quests) == "table" and verdict.quests or {}) do
+		if q.state == "SEASONAL" and q.why ~= "Darkmoon Faire" then
+			return false
+		end
+	end
+	return true
 end
 
 -- Gear that is never offered, whatever its quality: something Pawn calls an upgrade, a piece of
@@ -146,7 +168,11 @@ function Pack.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 		return false, Pack.WAITING
 	end
 	local action = verdict and verdict.action
-	if HOLD[action] then
+	-- Darkmoon Faire turn-ins, when the player allows them: only ones a vendor pays for, never
+	-- quest-class items (tickets, decks and cards stay).
+	local faire = cats.faire and facts.classID ~= CLASS_QUEST and (facts.sellPrice or 0) > 0
+		and Pack.FaireOnly(verdict)
+	if HOLD[action] and not faire then
 		return false, "BagsNasty says " .. HOLD[action]
 	end
 	local quest = bag and slotIndex and Pack.QuestFlag(bag, slotIndex, DUMP[action])

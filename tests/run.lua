@@ -1220,6 +1220,45 @@ test("Blue items that are not gear are offered only when the player allows it", 
 	eq(ChoiceIDs(ns), "860,804,861", "now offered; blue gear still follows the gear setting")
 end)
 
+test("Darkmoon Faire turn-ins are offered only when the player allows it, never tickets", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 5134, 5, { name = "Small Furry Paw", quality = 0, sellPrice = 26, classID = 15, maxStack = 10 })
+	Mock.Put(state, 0, 2, 19182, 3, { name = "Darkmoon Faire Prize Ticket", quality = 1, sellPrice = 0, classID = 15,
+		maxStack = 250 })
+	Mock.Put(state, 0, 3, 11590, 2, { name = "Mechanical Repair Kit", quality = 1, sellPrice = 500, classID = 0,
+		subclassID = 8, maxStack = 10 })
+	Mock.Put(state, 0, 4, 804, 1, CLAW)
+	local faire = { action = "KEEP", reasons = { "SEASONAL_QUEST" },
+		quests = { { questID = 7899, state = "SEASONAL", why = "Darkmoon Faire" } } }
+	local api = FakeBagsNasty({})
+	api.Verdict = function(id)
+		if id == 5134 or id == 19182 then
+			return faire
+		elseif id == 11590 then -- also a repeatable Craftsman's Writ
+			return { action = "KEEP", reasons = { "SEASONAL_QUEST", "REPEATABLE_QUEST" }, quests = faire.quests }
+		end
+		return nil
+	end
+	state.bagsNastyAPI = api
+	state.loadedAddons = { BagsNasty = true }
+	local ns = FullBags(state, 900, BILL)
+	eq(ns.PYB.db.dumpFaire, false, "off by default")
+	eq(ChoiceIDs(ns), "804", "faire turn-ins stay")
+	ns.PYB.OpenSettings("offer")
+	local box
+	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
+		local label = rawget(it, "frame") and rawget(it.frame, "label")
+		if label and tostring(rawget(label, "text")):find("Darkmoon Faire", 1, true) then
+			box = rawget(it, "check")
+		end
+	end
+	ok(box, "a setting for it")
+	box.scripts.OnClick(box)
+	eq(ns.PYB.db.dumpFaire, true, "turned on")
+	ns.PYB.Refresh()
+	eq(ChoiceIDs(ns), "804,5134", "paws now offered; tickets and a kit another quest wants stay")
+end)
+
 test("Stale verdict repro: a quest accepted while the window is open never costs its item", function()
 	for _, mode in ipairs({ "loot", "makeRoom" }) do
 		local state = Mock.DefaultState()
