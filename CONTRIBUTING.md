@@ -8,6 +8,8 @@
 | `Libs/LibStub/` | The library version stub (public domain). |
 | `Libs/ForeverKit/` | The shared kit, also in BagsNasty: secret-value guards, money, events, the log, window spots (`Kit.lua`), bag and item reads (`Items.lua`), the settings window and its widgets (`Settings.lua`), the copyable text window (`TextWindow.lua`), the minimap button (`Minimap.lua`). |
 | `Core.lua` | Shared table, saved settings, settings from BagsNasty, the log, events, start-up. |
+| `Brain.lua` | Standalone only: hosts BagsNasty's engine when BagsNasty is not installed (helpers, saved table `PackYerBagsDB.brain`, scans) and answers like `BagsNastyAPI`. Not bundled into BagsNasty. |
+| `Libs/BagsNastyEngine/` | An exact copy of BagsNasty's decision engine (Compat, Scanner, ItemData, QuestData, Learn, Engine, Assess, Marks). Never edited here. Not bundled into BagsNasty. |
 | `Rules.lua` | What can be offered, what it is worth, skill-up materials, Pawn upgrades. Plain functions, fully testable. |
 | `Swap.lua` | The swap window, Delete & Loot, the game's loot window, events. |
 | `Pages.lua` | Settings pages. BagsNasty's window shows the same pages. |
@@ -29,7 +31,10 @@ PackYerBags ships on its own and bundled inside BagsNasty (`BagsNasty/Libs/PackY
   the standalone copy. The running copy publishes itself as `PackYerBags`.
 - Settings: standalone in `PackYerBagsDB`, bundled in `BagsNastyDB.pyb`. The first standalone
   start copies BagsNasty's settings over (`PYB.FromBagsNasty`).
-- BagsNasty's verdicts come through the global `BagsNastyAPI` (`Verdict(itemID)`, `IsKept(itemID)`).
+- BagsNasty's verdicts come through the global `BagsNastyAPI` (`Verdict`, `Judged`, `IsKept`). Without
+  BagsNasty, the standalone addon runs BagsNasty's engine itself (`Brain.lua`, `PYB.Judge()` picks
+  who answers). `Brain.lua` and the engine use other names in `ns`, which is safe only because the
+  bundled copy never loads them.
 - Textures: `PYB.MEDIA` for PackYerBags' own, `Kit.MEDIA` for the kit's. Both work out the folder
   from the addon that loaded them.
 
@@ -51,6 +56,19 @@ tools/sync-to-bagsnasty.sh ../bagsnasty
 
 It copies the kit and PackYerBags into BagsNasty and writes the commit into
 `Libs/PackYerBags/SOURCE`; BagsNasty's CI checks its copy against that commit.
+
+## BagsNasty's engine
+
+`Libs/BagsNastyEngine` comes from the BagsNasty repository, which is its master copy. To change a
+decision, change BagsNasty (and its tests and pressure test), commit and push there, then from the
+BagsNasty folder:
+
+```
+tools/sync-to-packyerbags.sh ../packyerbags
+```
+
+It writes the commit into `Libs/BagsNastyEngine/SOURCE`; `tools/check-engine.sh` in CI checks the
+copy against it. Luacheck skips these files here (BagsNasty checks them).
 
 ## Conventions
 

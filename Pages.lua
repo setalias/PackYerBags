@@ -61,10 +61,11 @@ local function BuildOffer(page)
 		page:Toggle("dump", "Junk, Sell and Trash", "Grey junk and items BagsNasty says to Sell or Trash.")
 		page:Toggle("dumpRare", "Blue Sell and Trash items", "Off: blue items other than gear stay.")
 	else
-		page:Toggle("dump", "Junk", "Grey junk. With BagsNasty: also its Sell and Trash items.")
+		page:Toggle("dump", "Junk and quest leftovers", "Grey junk, and quest items you are done with (needs QuestieDB).")
+		page:Toggle("dumpRare", "Blue quest leftovers", "Off: blue items other than gear stay.")
 	end
 	-- "Always keep" opens BagsNasty's Always keep page (when it is in the same window).
-	local never = "Never offered: quest items, keys, bags, recipes, gems, pets, mounts, and anything "
+	local never = "Never offered: quest items you still need, keys, bags, recipes, gems, pets, mounts, and anything "
 	page:Text(never .. (PYB.HasBagsNasty() and ("you've set to \"" .. page:PageLink("keep", "Always keep") .. "\".")
 		or "on your never offer list."))
 end
@@ -118,12 +119,18 @@ end
 -- One line per thing PackYerBags works with, and whether it is there.
 function PYB.StatusLines()
 	local auctionator = type(Auctionator) == "table" and type(Auctionator.API) == "table"
-	return {
+	local lines = {
 		auctionator and "Auctionator: found, auction prices count" or "Auctionator: not installed, vendor prices only",
 		Pack.PawnReady() and "Pawn: found, upgrades are kept" or "Pawn: not installed",
 		_G.BagsNastyAPI and "BagsNasty: found, its Sell and Trash items can be offered" or "BagsNasty: not installed",
-		("Version %s"):format(Kit.Version(PYB.ADDON)),
 	}
+	-- Without BagsNasty, PackYerBags' copy of its engine reads QuestieDB itself.
+	if not _G.BagsNastyAPI then
+		lines[#lines + 1] = type(_G.LibQuestieDB) == "table" and "QuestieDB: found, finished quest items can be offered"
+			or "QuestieDB: not installed, quest items are kept"
+	end
+	lines[#lines + 1] = ("Version %s"):format(Kit.Version(PYB.ADDON))
+	return lines
 end
 
 -- General (own window only): the minimap button, the log, status and commands.

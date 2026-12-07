@@ -1,6 +1,7 @@
 std = "lua51"
 max_line_length = 120
-exclude_files = { "tools/**", ".luacheckrc", "Libs/LibStub/**" }
+-- Libs/BagsNastyEngine is checked in its own repository (setalias/bagsnasty).
+exclude_files = { "tools/**", ".luacheckrc", "Libs/LibStub/**", "Libs/BagsNastyEngine/**" }
 
 -- Globals the addon defines.
 globals = {

@@ -9,6 +9,7 @@ ignore:
   - tests
   - tools
   - media/banner.png
+  - Libs/BagsNastyEngine/SOURCE
   - CONTRIBUTING.md
   - .github
   - .luacheckrc

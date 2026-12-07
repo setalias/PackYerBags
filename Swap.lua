@@ -489,7 +489,8 @@ Render = function()
 	end
 	local n = #state.choices
 	if n == 0 then
-		frame.empty:SetText(Pack.waiting and "BagsNasty is still checking your bags. One moment."
+		frame.empty:SetText(Pack.waiting and (PYB.BagsNastyJudges() and "BagsNasty is still checking your bags. One moment."
+			or "Still checking your bags. One moment.")
 			or "Nothing in your bags is eligible for swapping.")
 		frame.empty:Show()
 	else

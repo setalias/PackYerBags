@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+BagsNasty's quest smarts, built in.
+
+### Added
+- Without BagsNasty, PackYerBags now makes BagsNasty's keep-or-dump calls itself, behind the scenes. With QuestieDB installed, quest items you're done with can be offered. Quest items you still need, quest starters before their quest is done, summoning items and keys never are. Without QuestieDB, quest items are kept.
+- With BagsNasty installed, BagsNasty decides, as before.
+
 ## 1.0.3
 
 Clearer logo, more swap choices, safer deletes.

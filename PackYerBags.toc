@@ -6,7 +6,7 @@
 ## Category: Inventory
 ## X-Curse-Project-ID: 1856462
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
-## OptionalDeps: Auctionator, Pawn, BagsNasty
+## OptionalDeps: QuestieDB, Auctionator, Pawn, BagsNasty
 ## SavedVariables: PackYerBagsDB
 
 Libs\LibStub\LibStub.lua
@@ -16,6 +16,15 @@ Libs\ForeverKit\Settings.lua
 Libs\ForeverKit\TextWindow.lua
 Libs\ForeverKit\Minimap.lua
 Core.lua
+Brain.lua
+Libs\BagsNastyEngine\Compat.lua
+Libs\BagsNastyEngine\Scanner.lua
+Libs\BagsNastyEngine\ItemData.lua
+Libs\BagsNastyEngine\QuestData.lua
+Libs\BagsNastyEngine\Learn.lua
+Libs\BagsNastyEngine\Engine.lua
+Libs\BagsNastyEngine\Assess.lua
+Libs\BagsNastyEngine\Marks.lua
 Rules.lua
 Swap.lua
 Pages.lua

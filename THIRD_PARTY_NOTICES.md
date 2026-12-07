@@ -13,10 +13,17 @@ PackYerBags' own code is MIT licensed (see `LICENSE`). It contains or adapts the
 - What: `Libs/ForeverKit/`, setalias's shared kit for BagsNasty and PackYerBags (MIT, same as
   this addon).
 
+## BagsNasty engine
+
+- What: `Libs/BagsNastyEngine/`, the decision engine from setalias's BagsNasty (MIT, same as this
+  addon), copied unchanged. Its quest rules are adapted from KW Quest Trash (Krool World Forever,
+  below).
+
 ## Krool World Forever
 
 - What: `tools/forever-api/` (the Forever API allowlist, its builder and the API lint script),
-  used only during development and not shipped in the addon.
+  used only during development and not shipped in the addon. The quest rules in
+  `Libs/BagsNastyEngine/Engine.lua` and `QuestData.lua` are adapted from KW Quest Trash.
 - Source: https://github.com/Krool/KroolWorldForever
 - License: MIT
 
@@ -49,6 +56,6 @@ https://github.com/Gethe/wow-ui-source (branch `forever`).
 
 ## Read at runtime, not bundled
 
-**Auctionator** (auction prices), **Pawn** (gear upgrades) and **BagsNasty** (Sell and Trash
-verdicts, Always keep) are optional. PackYerBags reads them through their public APIs when they
+**QuestieDB** (quest data for keep or dump decisions), **Auctionator** (auction prices),
+**Pawn** (gear upgrades) and **BagsNasty** (Sell and Trash verdicts, Always keep) are optional. PackYerBags reads them through their public APIs when they
 are installed and includes none of their code or data.
