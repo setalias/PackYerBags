@@ -64,6 +64,8 @@ local function BuildOffer(page)
 		page:Toggle("dump", "Junk and quest leftovers", "Grey junk, and quest items you are done with (needs QuestieDB).")
 		page:Toggle("dumpRare", "Blue quest leftovers", "Off: blue items other than gear stay.")
 	end
+	page:Toggle("dumpFaire", "Darkmoon Faire turn-ins",
+		"Off: paws, tails, plumes and crafted ticket goods stay. Tickets, decks and cards always stay.")
 	-- "Always keep" opens BagsNasty's Always keep page (when it is in the same window).
 	local never = "Never offered: quest items you still need, keys, bags, recipes, gems, pets, mounts, and anything "
 	page:Text(never .. (PYB.HasBagsNasty() and ("you've set to \"" .. page:PageLink("keep", "Always keep") .. "\".")

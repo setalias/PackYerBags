@@ -39,6 +39,7 @@ PYB.DEFAULTS = {
 	consumables = true, -- white food, drink, potions, scrolls
 	dump = true, -- grey junk and items BagsNasty says to Sell or Trash
 	dumpRare = false, -- also blue (non-gear) items BagsNasty says to Sell or Trash
+	dumpFaire = false, -- also Darkmoon Faire turn-ins (paws, tails, crafted ticket goods)
 	scale = 1, -- swap window size (0.5 to 1.5)
 	choices = 3, -- how many bag items the window offers (1 to 10)
 	upgrades = true, -- mark Pawn gear upgrades (scales in pawn1 / pawn2)
