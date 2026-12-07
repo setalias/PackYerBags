@@ -250,7 +250,10 @@ Engine.RETIRED = {
 
 local ZG_PIECE = { "KEEP", "Piece of a Zul'Gurub class trinket.\nCombine with a Punctured Voodoo Doll." }
 
--- Quest-class items no quest links, checked by hand: [itemID] = { action, what to say }.
+local SAYGE_WORDS = { "DISCARD", "A fortune from Sayge, just for fun. It starts no quest." }
+local DARKMOON_DECK = { "KEEP", "A Darkmoon deck. Turn it in at the Darkmoon Faire." }
+
+-- Items no quest links, checked by hand: [itemID] = { action, what to say }.
 Engine.HAND = {
 	-- Zul'Gurub, Edge of Madness: the boss each summons drops one of these four pieces, which go
 	-- with a Punctured Voodoo Doll into a class trinket.
@@ -292,7 +295,53 @@ Engine.HAND = {
 	[20677] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text
 	[20678] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text
 	[20679] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text
+	-- Darkmoon Faire (warcraft.wiki.gg, 2026-12-07). Sayge's Fortunes #23, #24, #25 and #27 begin
+	-- "Your Fortune Awaits You..." (QuestieDB links those); the rest are only words.
+	-- Darkmoon Faire Fortune
+	[19422] = { "USE", "From Sayge at the Darkmoon Faire.\nUse it for a fortune. Some fortunes start a quest." },
+	[19462] = { "KEEP", "Hatches into a Jubling pet about a week after Spawn of Jubjub." }, -- Unhatched Jubling Egg
+	[19229] = SAYGE_WORDS, -- Sayge's Fortune #1
+	[19256] = SAYGE_WORDS, -- Sayge's Fortune #2
+	[19238] = SAYGE_WORDS, -- Sayge's Fortune #3
+	[19239] = SAYGE_WORDS, -- Sayge's Fortune #4
+	[19240] = SAYGE_WORDS, -- Sayge's Fortune #5
+	[19241] = SAYGE_WORDS, -- Sayge's Fortune #6
+	[19242] = SAYGE_WORDS, -- Sayge's Fortune #7
+	[19243] = SAYGE_WORDS, -- Sayge's Fortune #8
+	[19244] = SAYGE_WORDS, -- Sayge's Fortune #9
+	[19245] = SAYGE_WORDS, -- Sayge's Fortune #10
+	[19246] = SAYGE_WORDS, -- Sayge's Fortune #11
+	[19247] = SAYGE_WORDS, -- Sayge's Fortune #12
+	[19248] = SAYGE_WORDS, -- Sayge's Fortune #13
+	[19249] = SAYGE_WORDS, -- Sayge's Fortune #14
+	[19250] = SAYGE_WORDS, -- Sayge's Fortune #15
+	[19251] = SAYGE_WORDS, -- Sayge's Fortune #16
+	[19253] = SAYGE_WORDS, -- Sayge's Fortune #17
+	[19252] = SAYGE_WORDS, -- Sayge's Fortune #18
+	[19237] = SAYGE_WORDS, -- Sayge's Fortune #19
+	[19266] = SAYGE_WORDS, -- Sayge's Fortune #20
+	[19254] = SAYGE_WORDS, -- Sayge's Fortune #21
+	[19255] = SAYGE_WORDS, -- Sayge's Fortune #22
+	[19451] = SAYGE_WORDS, -- Sayge's Fortune #26
+	[19453] = SAYGE_WORDS, -- Sayge's Fortune #28
+	[19454] = SAYGE_WORDS, -- Sayge's Fortune #29
+	-- Season of Discovery decks QuestieDB files as quest items, and Forever's own deck items.
+	[221272] = DARKMOON_DECK, -- Wilds Deck
+	[221280] = DARKMOON_DECK, -- Plagues Deck
+	[221289] = DARKMOON_DECK, -- Dunes Deck
+	[221299] = DARKMOON_DECK, -- Nightmares Deck
+	[235275] = DARKMOON_DECK, -- Portals Deck
+	[235276] = DARKMOON_DECK, -- Elementals Deck
+	[235277] = DARKMOON_DECK, -- Warlords Deck
+	[235278] = DARKMOON_DECK, -- Beasts Deck
 }
+
+-- Season of Discovery Darkmoon cards (Ace to Eight of Wilds, Plagues, Dunes and Nightmares, with
+-- their decks in between): no quest takes the decks they make, so they get their own note.
+local DARKMOON_CARD = { "KEEP", "A Darkmoon card. Ace to Eight of one suit make its deck." }
+for itemID = 221271, 221306 do
+	Engine.HAND[itemID] = Engine.HAND[itemID] or DARKMOON_CARD
+end
 
 Engine.PROTECTED = {
 	[17333] = "Aqual Quintessence",
@@ -312,11 +361,12 @@ Engine.PROTECTED = {
 	[6948] = "Hearthstone",
 }
 
--- QuestSort ids (negative zoneOrSort) of holidays and recurring events.
+-- QuestSort ids (negative zoneOrSort) of holidays and recurring events: the event's name where
+-- the tooltip can say it, true otherwise.
 local EVENT_SORTS = {
 	[-404] = true, [-402] = true, [-378] = true, [-376] = true, [-375] = true, [-374] = true,
-	[-370] = true, [-369] = true, [-366] = true, [-364] = true, [-41] = true, [-22] = true,
-	[-21] = true,
+	[-370] = "Brewfest", [-369] = "Midsummer", [-366] = "Lunar Festival", [-364] = "Darkmoon Faire",
+	[-41] = true, [-22] = true, [-21] = true,
 }
 
 -- Holiday quests QuestieDB files under no holiday sort: Children's Week is under "Special" (-284),
@@ -337,6 +387,12 @@ Engine.SEASONAL_QUESTS = {
 	[4822] = "Children's Week", -- You Scream, I Scream...
 	[5502] = "Children's Week", -- A Warden of the Horde
 }
+
+-- The holiday or event a quest belongs to: its name ("Darkmoon Faire", "Children's Week"), true
+-- for an event with no name to show, or nil for an ordinary quest.
+function Engine.EventOf(questID, q)
+	return Engine.SEASONAL_QUESTS[questID] or (q and EVENT_SORTS[q.zoneOrSort]) or nil
+end
 
 local SPECIAL_REPEATABLE = 1
 local FLAG_DAILY, FLAG_WEEKLY, FLAG_MONTHLY = 4096, 32768, 65536
@@ -459,12 +515,15 @@ function Engine.QuestState(questID, ctx, settings, depth, seen)
 	if wrongClass then
 		return "NOT_FOR_YOU", "class"
 	end
+	-- Before repeatable: the Darkmoon Faire's ticket turn-ins repeat, but what the player needs to
+	-- know is that they belong to the faire.
+	local event = Engine.EventOf(questID, q)
+	if event then
+		return "SEASONAL", type(event) == "string" and event or nil
+	end
 	if q.clientRepeatable or HasBit(q.specialFlags, SPECIAL_REPEATABLE) or HasBit(q.questFlags, FLAG_DAILY)
 		or HasBit(q.questFlags, FLAG_WEEKLY) or HasBit(q.questFlags, FLAG_MONTHLY) then
 		return "REPEATABLE"
-	end
-	if EVENT_SORTS[q.zoneOrSort] or Engine.SEASONAL_QUESTS[questID] then
-		return "SEASONAL"
 	end
 	if q.completed then
 		return "COMPLETED"
@@ -879,8 +938,9 @@ end
 
 -- Step 2: the quests linked to the item, { {questID, role}, ... } (all of them, then the ones that
 -- speak). Materials and everyday consumables are used by countless quests (cloth turn-ins,
--- cooking quests), so a quest only speaks for them while it is in the log. Otherwise they get no
--- verdict.
+-- cooking quests), so a quest only speaks for them while it is in the log, or when it is a
+-- Darkmoon Faire ticket turn-in (weightstones, armor kits, widgets: made for the faire, not bought).
+-- Otherwise they get no verdict.
 local function QuestLinks(item, ctx, logged)
 	local links = ctx.Links and ctx.Links(item.itemID, item.startsQuest, item.name, item.classID == CLASS_QUEST) or {}
 	if not Material(item) or logged then
@@ -888,7 +948,8 @@ local function QuestLinks(item, ctx, logged)
 	end
 	local kept = {}
 	for _, link in ipairs(links) do
-		if ctx.Quest(link[1]).active then
+		local q = ctx.Quest(link[1])
+		if q.active or (q.inDB and Engine.EventOf(link[1], q) == "Darkmoon Faire") then
 			kept[#kept + 1] = link
 		end
 	end
@@ -971,11 +1032,11 @@ local function QuestRules(result, item, ctx, settings, links)
 			result.takeFromBank = true
 		end
 	end
-	if has.REPEATABLE then
-		Add(result, "REPEATABLE_QUEST")
-	end
 	if has.SEASONAL then
 		Add(result, "SEASONAL_QUEST")
+	end
+	if has.REPEATABLE then
+		Add(result, "REPEATABLE_QUEST")
 	end
 	if has.OPEN then
 		Add(result, starts and "QUEST_STARTER" or "FUTURE_QUEST_REQUIRED")
@@ -1007,6 +1068,11 @@ end
 -- Step 4, only when no rule has spoken yet: grey junk, class tools, what the game itself says
 -- about the item (Describe), and finally one-off items no quest needs.
 local function ItemRules(result, item, ctx)
+	-- Checked by hand: its own action and words (Sayge's fortunes, the Jubling egg).
+	if Engine.HAND[item.itemID] and item.classID ~= CLASS_QUEST then
+		Engine.HandNote(result, item)
+		return
+	end
 	if item.quality == QUALITY_POOR and (item.sellPrice or 0) > 0 then
 		Add(result, "VENDOR_JUNK")
 		return
@@ -1135,17 +1201,25 @@ local ORDINARY_CLASSES = { [1] = true, [2] = true, [3] = true, [4] = true, [5] =
 	[9] = true, [11] = true, [16] = true, [19] = true }
 local ODD_CONSUMABLES = { [0] = true, [8] = true } -- devices and "Other"
 
+-- Fires the hand-checked note for an item in Engine.HAND. Returns true when there is one.
+function Engine.HandNote(result, item)
+	local hand = Engine.HAND[item.itemID]
+	if not hand then
+		return false
+	end
+	local action = hand[1]
+	if action == "VENDOR" and not VendorPays(item) then
+		action = "DISCARD"
+	end
+	Add(result, "HAND_NOTE", action)
+	result.handNote = hand[2]
+	return true
+end
+
 -- A quest item QuestieDB does not know. If it does something ("Use: Join together the map
 -- fragments"), it is most likely a piece of a quest chain: keep it and quote what it does.
 function Engine.NotInDB(result, item, ctx)
-	local hand = Engine.HAND[item.itemID]
-	if hand then
-		local action = hand[1]
-		if action == "VENDOR" and not VendorPays(item) then
-			action = "DISCARD"
-		end
-		Add(result, "HAND_NOTE", action)
-		result.handNote = hand[2]
+	if Engine.HandNote(result, item) then
 		return
 	end
 	if Engine.RETIRED[item.itemID] then
@@ -1326,7 +1400,8 @@ function Engine.TurninFor(result, ctx)
 	if not ctx.Turnin then
 		return nil
 	end
-	for _, wanted in ipairs({ "ACTIVE", "OPEN", "OUTLEVELED", "REPEATABLE", "SEASONAL" }) do
+	-- The order QuestRules speaks in, so the turn-in line belongs to the quest the sentence names.
+	for _, wanted in ipairs({ "ACTIVE", "SEASONAL", "REPEATABLE", "OPEN", "OUTLEVELED" }) do
 		for _, q in ipairs(result.quests) do
 			if q.state == wanted then
 				local t = ctx.Turnin(q.questID)

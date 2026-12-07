@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Darkmoon Faire turn-ins (paws, tails, plumes, bat eyes, scorpid blood, tickets, decks, cards, crafted ticket goods) are never offered. Sayge's fortunes that start no quest can be.
+
 ## 1.1.1
 
 QuestieDB comes along.
