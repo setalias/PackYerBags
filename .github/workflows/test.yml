@@ -19,5 +19,7 @@ jobs:
         run: |
           node tools/forever-api/api-lint.js . Libs/ForeverKit
           node tools/check-events.js .
+      - name: ForeverKit matches its source
+        run: tools/check-kit.sh
       - name: BagsNasty engine matches its source
         run: tools/check-engine.sh

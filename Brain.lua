@@ -232,8 +232,13 @@ function Brain.Verdict(itemID)
 end
 
 -- True when the last scan looked at this item and no newer scan is waiting (bag or quest
--- change, combat, quest data still loading). Same as BagsNastyAPI.Judged.
+-- change, combat, quest data still loading). Same as BagsNastyAPI.Judged: both ask the engine
+-- (Assess.Judged) once the synced engine has it.
 function Brain.Judged(itemID)
+	if type(ns.Assess.Judged) == "function" then
+		return ns.Assess.Judged(itemID)
+	end
+	-- Until the engine copy here carries Assess.Judged: the same answer, worked out here.
 	local a = ns.snapshot and ns.snapshot.assessment
 	if not a or not a.seen or scanState.queued or scanState.waitingForCombat then
 		return false

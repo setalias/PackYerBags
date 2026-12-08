@@ -530,7 +530,8 @@ test("PackYerBags offers a finished quest leftover BagsNasty says to Trash", fun
 	local ns = FullBags(state, 900, BILL)
 	eq(ChoiceIDs(ns), "804", "without BagsNasty a quest item with no price is never offered")
 	ns.PYB.Close()
-	state.bagsNastyAPI = { Verdict = function(id) return id == 5001 and { action = "DISCARD" } or nil end }
+	state.bagsNastyAPI = { Verdict = function(id) return id == 5001 and { action = "DISCARD" } or nil end,
+		Judged = function() return true end }
 	_G.BagsNastyAPI = state.bagsNastyAPI
 	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
 	eq(ChoiceIDs(ns), "5001,804", "the dead quest item first (no vendor value)")
@@ -623,7 +624,8 @@ test("Junk first: Trash and grey, then Sell, then things worth having; the pick 
 	Mock.Put(state, 0, 2, 801, 1, HIDE) -- grey, 90c
 	Mock.Put(state, 0, 3, 850, 1, { name = "Dull Scale", quality = 1, sellPrice = 60, classID = 15 }) -- Sell
 	Mock.Put(state, 0, 4, 804, 1, CLAW) -- grey, 20c
-	state.bagsNastyAPI = { Verdict = function(id) return id == 850 and { action = "VENDOR" } or nil end }
+	state.bagsNastyAPI = { Verdict = function(id) return id == 850 and { action = "VENDOR" } or nil end,
+		Judged = function() return true end }
 	local ns = FullBags(state, 900, BILL)
 	eq(ChoiceIDs(ns), "804,801,850", "greys by value, then the Sell item; the cloth waits")
 	eq(ns.PYB.state.choices[1].kind, "JUNK")
@@ -948,9 +950,9 @@ test("PackYerBags: Pawn upgrades on the chosen scales get a pick; the scale list
 	ns.PYB.Refresh()
 	eq(ns.PYB.state.loot.priority, nil, "switched off")
 	-- Settings dropdowns list Pawn's scales, hidden ones too.
-	ns.PYB.OpenSettings("never")
+	ns.PYB.OpenSettings("offer")
 	local lists = {}
-	for _, it in ipairs(ns.PYB.settings.pages.never.items) do
+	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
 		if rawget(it, "list") then
 			lists[#lists + 1] = it
 		end
@@ -1049,10 +1051,13 @@ local function FakeBagsNasty(verdicts, judged)
 	api.IsKept = function(id)
 		return api.kept[id] == true
 	end
-	if judged then
-		api.Judged = function(id)
+	-- Judged: by the table when given; otherwise everything, except while api.scanning is set
+	-- (a scan is waiting, as after a bag or quest change).
+	api.Judged = function(id)
+		if judged then
 			return judged[id] == true
 		end
+		return not api.scanning
 	end
 	return api
 end
@@ -1125,23 +1130,19 @@ test("The game's quest flags: quest items only when BagsNasty says Trash or Sell
 		"quest done: the starter may go")
 end)
 
-test("The open window is redone when BagsNasty's verdicts change (BagsNasty without Judged)", function()
+test("An older BagsNasty that cannot say when its verdicts are current is not asked for them", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 850, 1, DULL)
 	Mock.Put(state, 0, 2, 804, 1, CLAW)
 	local api = FakeBagsNasty({ [850] = "VENDOR" })
+	api.Judged = nil
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "804,850")
-	api.verdicts[850] = "KEEP"
-	Mock.Fire("QUEST_ACCEPTED", 1, 995001)
-	Mock.Fire("QUEST_LOG_UPDATE")
-	Mock.RunTimers() -- BagsNasty scans, then PackYerBags' wait for it ends
-	ok(ns.PYB.IsShown(), "still open")
-	eq(ChoiceIDs(ns), "804", "the kept item is gone from the window")
-	eq(ns.PYB.state.selected, 1, "the claw is picked")
-	ns.PYB.Confirm()
-	ok(not DeletedSlot(1, 850), "the kept item is never deleted")
+	ok(not ns.PYB.BagsNastyJudges(), "not the judge")
+	ok(ns.PYB.Judge() == ns.PYB.Brain, "PackYerBags' own copy of the engine judges instead")
+	api.kept[804] = true
+	ns.PYB.Refresh()
+	ok(not ChoiceIDs(ns):find("804"), "its Always keep list still counts")
 end)
 
 test("The open window is redone when BagsNasty says it has new verdicts (BagsNasty with Judged)", function()
@@ -1172,33 +1173,28 @@ test("An item BagsNasty has not judged yet is never offered (BagsNasty with Judg
 	eq(ChoiceIDs(ns), "850,804", "offered once judged")
 end)
 
-test("Nothing is offered while BagsNasty catches up with a change (BagsNasty without Judged)", function()
+test("Nothing is offered while BagsNasty catches up with a change", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 850, 1, DULL)
 	Mock.Put(state, 0, 2, 804, 1, CLAW)
-	state.bagsNastyAPI = FakeBagsNasty({})
+	local api = FakeBagsNasty({})
+	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "850,804", "BagsNasty is up to date")
-	ns.PYB.state.selected = 2 -- the player picks the claw
+	local before = ChoiceIDs(ns)
+	ok(before:find("850") and before:find("804"), "BagsNasty is up to date")
+	ns.PYB.state.selected = 2 -- the player's own pick
+	local picked = ns.PYB.state.choices[2].itemID
 	Mock.Put(state, 0, 3, 803, 1, FUR) -- a new item; BagsNasty has not scanned it yet
+	api.scanning = true
 	Mock.Fire("BAG_UPDATE_DELAYED")
 	eq(ChoiceIDs(ns), "", "held while BagsNasty catches up")
 	has(_G.PackYerBagsFrame.empty.text, "still checking", "the window says why")
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 0, "nothing deleted")
-	Mock.RunTimers()
-	eq(ChoiceIDs(ns), "850,804,803", "offered again after BagsNasty's scan")
-	eq(ns.PYB.state.selected, 2, "the player's pick is kept")
-	-- In combat BagsNasty does not scan: wait for the fight to end.
-	state.combat = true
-	Mock.Fire("QUEST_LOG_UPDATE")
-	Mock.RunTimers()
-	eq(ChoiceIDs(ns), "", "held during the fight")
-	state.combat = false
-	Mock.Fire("PLAYER_REGEN_ENABLED")
-	eq(ChoiceIDs(ns), "", "held until BagsNasty's scan after the fight")
-	Mock.RunTimers()
-	eq(ChoiceIDs(ns), "850,804,803", "offered after it")
+	api.scanning = false
+	ns.PYB.OnVerdictsChanged() -- BagsNasty calls this after its scan
+	ok(ChoiceIDs(ns):find("803"), "offered again after BagsNasty's scan")
+	eq(ns.PYB.state.choices[ns.PYB.state.selected].itemID, picked, "the player's pick is kept")
 end)
 
 test("Without BagsNasty its engine runs inside PackYerBags: a new item waits for its scan", function()
@@ -1374,13 +1370,15 @@ test("Stale verdict repro: a quest accepted while the window is open never costs
 		ok(ns.PYB.IsShown(), mode .. ": open")
 		eq(ns.PYB.state.choices[ns.PYB.state.selected].itemID, 850, mode .. ": the scale is picked")
 		-- The player accepts a quest that asks for the scale; BagsNasty's scan says Keep.
-		api.verdicts[850] = "KEEP"
+		api.scanning = true -- BagsNasty has a scan waiting from here on
 		Mock.Fire("QUEST_ACCEPTED", 1, 995001)
 		Mock.Fire("QUEST_LOG_UPDATE")
 		Mock.Fire("BAG_UPDATE_DELAYED")
 		ns.PYB.Confirm() -- pressed before the scan
 		eq(#Mock.deleted, 0, mode .. ": nothing deleted before the scan")
-		Mock.RunTimers()
+		api.verdicts[850] = "KEEP"
+		api.scanning = false
+		ns.PYB.OnVerdictsChanged() -- BagsNasty calls this after its scan
 		eq(ChoiceIDs(ns), "25", mode .. ": the scale is no longer offered")
 		ns.PYB.Confirm()
 		ok(not DeletedSlot(1, 850), mode .. ": the scale is never deleted")

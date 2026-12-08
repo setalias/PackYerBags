@@ -16,6 +16,7 @@ ignore:
   - tools
   - media/banner.png
   - Libs/BagsNastyEngine/SOURCE
+  - Libs/ForeverKit/SOURCE
   - CONTRIBUTING.md
   - .github
   - .luacheckrc
