@@ -22,6 +22,7 @@ Libs\BagsNastyEngine\Scanner.lua
 Libs\BagsNastyEngine\ItemData.lua
 Libs\BagsNastyEngine\QuestData.lua
 Libs\BagsNastyEngine\Learn.lua
+Libs\BagsNastyEngine\HandData.lua
 Libs\BagsNastyEngine\Engine.lua
 Libs\BagsNastyEngine\Assess.lua
 Libs\BagsNastyEngine\Marks.lua

@@ -4,7 +4,7 @@
 -- any of BagsNasty's tooltips, windows or bag marks.
 --
 -- The engine files in Libs/BagsNastyEngine are an exact copy of BagsNasty's (Compat, Scanner,
--- ItemData, QuestData, Learn, Engine, Assess, Marks), synced from the BagsNasty repository by its
+-- ItemData, QuestData, Learn, HandData, Engine, Assess, Marks), synced from the BagsNasty repository by its
 -- tools/sync-to-packyerbags.sh and never edited here. This file is their host: it gives them the
 -- helpers, saved table, events and scan scheduler BagsNasty's Core.lua gives them there, and
 -- answers PackYerBags with the same three questions BagsNastyAPI answers (Verdict, Judged,
