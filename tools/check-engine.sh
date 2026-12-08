@@ -15,7 +15,7 @@ status=0
 for f in Libs/BagsNastyEngine/*.lua; do
   cmp "$TMP/$(basename "$f")" "$f" || status=1
 done
-for f in Compat.lua Scanner.lua ItemData.lua QuestData.lua Learn.lua Engine.lua Assess.lua Marks.lua; do
+for f in Compat.lua Scanner.lua ItemData.lua QuestData.lua Learn.lua HandData.lua Engine.lua Assess.lua Marks.lua; do
   [ -f "Libs/BagsNastyEngine/$f" ] || { echo "missing Libs/BagsNastyEngine/$f" >&2; status=1; }
 done
 if [ "$status" -ne 0 ]; then
