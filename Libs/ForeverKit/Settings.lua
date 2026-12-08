@@ -73,6 +73,9 @@ local function Themed(window, fn, ...)
 		error(err, 0)
 	end
 end
+-- For an addon's own frames built outside a page (a card, a list window): Kit.Themed(window, fn, ...)
+-- runs fn with that settings window's palette, so Kit.FlatButton and friends match it.
+Kit.Themed = Themed
 
 -- ----------------------------------------------------------------- drawing helpers
 
@@ -1014,10 +1017,18 @@ function Window:NewPage(def)
 	blocker:Hide()
 	page.blocker = blocker
 	if pin then
-		local pinned = CreateFrame("Frame", nil, scroll)
-		pinned:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 0, 6)
-		pinned:SetPoint("BOTTOMRIGHT", scroll, "TOPRIGHT", 0, 6)
+		-- A child of the body, not of the scroll frame, which would clip it.
+		local pinned = CreateFrame("Frame", nil, self.frame.body)
+		pinned:SetPoint("TOPLEFT", PAD, -8)
+		pinned:SetPoint("TOPRIGHT", -PAD, -8)
 		pinned:SetHeight(pinH)
+		pinned:Hide()
+		scroll:SetScript("OnShow", function()
+			pinned:Show()
+		end)
+		scroll:SetScript("OnHide", function()
+			pinned:Hide()
+		end)
 		page.pinned = pinned
 		if pin.build then
 			pin.build(pinned, page)

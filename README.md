@@ -1,12 +1,13 @@
 # PackYerBags
 
-Bags full and something good on the corpse? PackYerBags pops up with the loot and the three cheapest things in your bags. Pick one, press Delete & Loot, and the loot is yours. Nothing is ever deleted without that press.
+Bags full and something good on the corpse? PackYerBags pops up with the loot and the junk in your bags, cheapest first. Pick one, press Delete & Loot, and the loot is yours. Nothing is ever deleted without that press.
 
 Built for WoW: Forever.
 
 ## Features
 
-* **Swap in one click.** Loot on top, your cheapest items below, each with its value.
+* **Swap in one click.** Loot on top, your junk below, each with its value.
+* **Junk first.** Trash and grey junk before anything still worth having.
 * **Pick how many.** Three items by default, up to ten.
 * **Honest about value.** If nothing is cheaper than the loot, it says so and picks nothing.
 * **Auction prices.** Recent Auctionator prices count when installed.
@@ -15,7 +16,7 @@ Built for WoW: Forever.
 * **Knows your quest items.** BagsNasty's smarts are built in. With QuestieDB, finished quest items can go.
 * **Checked at the click.** The item is checked again the moment you press Delete & Loot.
 * **Quest loot first.** Loot a quest needs or a Pawn upgrade always gets a pick.
-* **Several items?** Click the loot to switch.
+* **Several items?** The next one is tried by itself. Or step through them with the arrows.
 * **Profession bags.** Herb bags and other profession bags are understood.
 * **Never offer.** Right-click an item and it's never offered again.
 * **Not just loot.** Quest reward, mail or purchase won't fit? It frees one slot.
