@@ -24,7 +24,7 @@ function PYB.LootItem(slot)
 	if not itemID then
 		return nil
 	end
-	local icon, name, count, _, _, _, isQuestItem, questID = GetLootSlotInfo(slot)
+	local icon, name, count, _, quality, _, isQuestItem, questID = GetLootSlotInfo(slot)
 	local facts = Kit.ItemFacts(itemID)
 	local value = facts and PYB.Value(itemID, Number(count), facts, facts.bindType == 1)
 	if not value then
@@ -37,6 +37,7 @@ function PYB.LootItem(slot)
 		name = String(name) or facts.name,
 		icon = icon,
 		count = Number(count) or 1,
+		quality = Number(quality) or facts.quality,
 		value = value,
 		family = Kit.ItemFamily(itemID),
 	}

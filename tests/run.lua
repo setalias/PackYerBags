@@ -397,7 +397,7 @@ test("PackYerBags offers by category: grey and white gear and trade goods by def
 	Mock.Put(state, 0, 5, 815, 1, RUSTY)
 	state.bagsNastyAPI = { IsKept = function(id) return id == 814 end } -- marked always keep in BagsNasty
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "811,813,815", "white cloak, linen, grey sword")
+	eq(ChoiceIDs(ns), "815,811,813", "grey sword first, then white cloak, linen")
 	ns.PYB.db.gear1, ns.PYB.db.tradeGoods = false, false
 	ns.PYB.Refresh()
 	eq(ChoiceIDs(ns), "815", "white gear and trade goods turned off")
@@ -424,16 +424,16 @@ test("PackYerBags gear: green and blue only when turned on, epic never, the dung
 	eq(ChoiceIDs(ns), "815", "green and blue off by default")
 	ns.PYB.db.gear2, ns.PYB.db.gear3 = true, true
 	ns.PYB.Refresh()
-	eq(ChoiceIDs(ns), "840,841,815", "green and blue on; never the epic")
+	eq(ChoiceIDs(ns), "815,840,841", "green and blue on (after the grey sword); never the epic")
 	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 3), Kit().ItemFacts(842), nil,
 		ns.PYB.Categories({ gear = { [4] = true } }))
-	eq(why, "epic or better")
+	eq(why, "EPIC")
 	ns.PYB.db.gearDungeon = true
 	ns.PYB.Refresh()
 	eq(ChoiceIDs(ns), "", "dungeon-only: no gear out in the world")
 	_G.IsInInstance = function() return true, "party" end
 	ns.PYB.Refresh()
-	eq(ChoiceIDs(ns), "840,841,815", "gear inside a dungeon")
+	eq(ChoiceIDs(ns), "815,840,841", "gear inside a dungeon")
 	_G.IsInInstance = nil
 end)
 
@@ -443,7 +443,7 @@ test("PackYerBags gear: never equipment set pieces, Pawn upgrades or uncollected
 	Mock.Put(state, 0, 2, 815, 1, RUSTY)
 	Mock.Put(state, 0, 3, 802, 1, SCALE)
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "802,811,815")
+	eq(ChoiceIDs(ns), "802,815,811")
 	C_Container.GetContainerItemEquipmentSetInfo = function(bag, slot)
 		return bag == 0 and slot == 1, "Resto"
 	end
@@ -466,7 +466,7 @@ test("PackYerBags gear: never equipment set pieces, Pawn upgrades or uncollected
 	eq(ChoiceIDs(ns), "802,815", "the cloak's look is not collected yet")
 	_G.C_TransmogCollection.PlayerCanCollectSource = function() return true, false end
 	ns.PYB.Refresh()
-	eq(ChoiceIDs(ns), "802,811,815", "a look this character can't collect does not protect it")
+	eq(ChoiceIDs(ns), "802,815,811", "a look this character can't collect does not protect it")
 	_G.C_TransmogCollection = nil
 end)
 
@@ -614,7 +614,29 @@ test("PackYerBags: herb bags only help herbs", function()
 	state.items[821] = { name = "Silverleaf", quality = 1, sellPrice = 25, classID = 7, family = 32 }
 	state.loot = { { itemID = 821, count = 1 } }
 	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
-	eq(ChoiceIDs(ns), "820,804", "an herb can go in either bag")
+	eq(ChoiceIDs(ns), "804,820", "an herb can go in either bag (junk first)")
+end)
+
+test("Junk first: Trash and grey, then Sell, then things worth having; the pick loses no money", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 813, 1, LINEN7) -- white cloth, 13c
+	Mock.Put(state, 0, 2, 801, 1, HIDE) -- grey, 90c
+	Mock.Put(state, 0, 3, 850, 1, { name = "Dull Scale", quality = 1, sellPrice = 60, classID = 15 }) -- Sell
+	Mock.Put(state, 0, 4, 804, 1, CLAW) -- grey, 20c
+	state.bagsNastyAPI = { Verdict = function(id) return id == 850 and { action = "VENDOR" } or nil end }
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "804,801,850", "greys by value, then the Sell item; the cloth waits")
+	eq(ns.PYB.state.choices[1].kind, "JUNK")
+	eq(ns.PYB.state.choices[3].kind, "SELL")
+	eq(ns.PYB.state.selected, 1, "cheapest junk picked")
+	-- Loot worth 15c: no junk is cheaper, but the cloth is. It takes the last place and the pick.
+	ns.PYB.Close()
+	state.items[903] = { name = "Bent Spoon", quality = 0, sellPrice = 15, classID = 15 }
+	state.loot = { { itemID = 903, count = 1 } }
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	eq(ChoiceIDs(ns), "804,801,813", "a swap that loses nothing is never hidden")
+	eq(ns.PYB.state.selected, 3, "and it is the pick")
+	eq(_G.PackYerBagsFrame.warn.text, "", "no warning: one choice is cheaper")
 end)
 
 test("PackYerBags: when everything is worth more, the window says so and picks nothing", function()
@@ -730,24 +752,77 @@ test("PackYerBags: the corner grip scales the window, keeps its top-left corner,
 	eq(ns.PYB.db.point[4], 500)
 end)
 
-test("PackYerBags: clicking the loot row switches to the next item in the loot window", function()
+test("PackYerBags: the < > beside the loot step through the items in the loot window", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 802, 1, SCALE)
 	state.items[901] = HIDE
 	local ns = FullBags(state, 900, BILL)
+	local f = _G.PackYerBagsFrame
+	ok(not f.lootNext.shown, "one item: no arrows")
 	table.insert(state.loot, { itemID = 901, count = 1 })
 	ns.PYB.Refresh()
-	has(_G.PackYerBagsFrame.lootWhy.text, "Item 1 of 2, click to switch")
-	_G.PackYerBagsFrame.lootButton.scripts.OnClick(_G.PackYerBagsFrame.lootButton)
+	eq(f.lootAt.text, "1 of 2")
+	ok(f.lootNext.shown and f.lootPrev.shown, "arrows shown")
+	f.lootNext.scripts.OnClick(f.lootNext)
 	eq(ns.PYB.state.loot.itemID, 901, "now weighs the second item")
-	has(_G.PackYerBagsFrame.lootWhy.text, "Item 2 of 2")
-	_G.PackYerBagsFrame.lootButton.scripts.OnClick(_G.PackYerBagsFrame.lootButton)
+	eq(f.lootAt.text, "2 of 2")
+	f.lootNext.scripts.OnClick(f.lootNext)
 	eq(ns.PYB.state.loot.itemID, 900, "wraps around")
-	local b = _G.PackYerBagsFrame.lootButton
-	b.scripts.OnDragStart(b)
-	b.scripts.OnDragStop(b)
-	b.scripts.OnClick(b)
-	eq(ns.PYB.state.loot.itemID, 900, "dragging the window by the loot row is not a click")
+	f.lootPrev.scripts.OnClick(f.lootPrev)
+	eq(ns.PYB.state.loot.itemID, 901, "and back")
+	eq(f.lootButton.scripts.OnClick, nil, "the loot row itself is not a hidden button")
+end)
+
+test("After a swap the next item on the corpse is tried, and the window opens again if it does not fit", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	state.items[901] = HIDE
+	local ns = FullBags(state, 900, BILL)
+	table.insert(state.loot, { itemID = 901, count = 1 })
+	ns.PYB.Confirm()
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	eq(Mock.looted[1], 1, "the bill is looted")
+	ok(not ns.PYB.IsShown(), "closed while the game takes it")
+	Mock.Fire("LOOT_SLOT_CLEARED", 1)
+	eq(Mock.looted[2], 2, "the hide is tried without a click")
+	state.loot[2] = { itemID = 901, count = 1 } -- it does not fit either: still on the corpse
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(ns.PYB.IsShown(), "the window is back")
+	eq(ns.PYB.state.loot.itemID, 901, "for the hide")
+	Mock.Fire("LOOT_SLOT_CLEARED", 2)
+	eq(#Mock.looted, 2, "only one try per swap")
+end)
+
+test("Nothing to offer because of a setting: the window names it and links to the settings page", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 840, 1, { name = "Green Blade", quality = 2, sellPrice = 500, classID = 2, equipLoc = "INVTYPE_WEAPON" })
+	Mock.Put(state, 0, 2, 841, 1, { name = "Green Hat", quality = 2, sellPrice = 400, classID = 4, equipLoc = "INVTYPE_HEAD" })
+	Mock.Put(state, 0, 3, 813, 1, LINEN7)
+	state.savedDB = { version = 1, tradeGoods = false }
+	local ns = FullBags(state, 900, BILL)
+	local f = _G.PackYerBagsFrame
+	eq(ChoiceIDs(ns), "")
+	eq(ns.PYB.held.GEAR_OFF, 2)
+	eq(f.emptyWhy.text, "2 gear items are held back by your quality settings.")
+	ok(f.emptyOpen.shown, "a way to the setting")
+	f.emptyOpen.scripts.OnClick(f.emptyOpen)
+	eq(ns.PYB.db.settingsPage, "offer", "opens What can be offered")
+end)
+
+test("With a BagsNasty that takes it, right-click puts the item on Always keep (one list)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Put(state, 0, 2, 804, 1, CLAW)
+	local kept = {}
+	state.bagsNastyAPI = { IsKept = function(id) return kept[id] == true end,
+		Keep = function(id) kept[id] = true end }
+	local ns = FullBags(state, 900, BILL)
+	eq(ns.PYB.ProtectLabel(), "Always keep this item")
+	ns.PYB.NeverOffer(802, "Shiny Fish Scales")
+	ok(kept[802], "on BagsNasty's list")
+	eq(ns.PYB.db.never[802], nil, "not on a second list")
+	eq(ChoiceIDs(ns), "804", "and out of the window")
 end)
 
 test("PackYerBags: white stackable Miscellaneous items (Forever's cooking meats) count as materials", function()
@@ -758,7 +833,7 @@ test("PackYerBags: white stackable Miscellaneous items (Forever's cooking meats)
 	local slot, facts = Kit().SlotItem(0, 1), Kit().ItemFacts(2672)
 	local ok1, why = ns.PYB.Eligible(slot, facts, { action = "VENDOR" }, ns.PYB.Categories({ tradeGoods = false }))
 	ok(not ok1, "not offered while trade goods are off")
-	eq(why, "trade goods")
+	eq(why, "GOODS_OFF")
 	ok(ns.PYB.Eligible(slot, facts, { action = "VENDOR" }, ns.PYB.Categories({ tradeGoods = true })),
 		"offered with trade goods on")
 end)
@@ -815,11 +890,11 @@ test("PackYerBags: the window is a plain panel with no title bar or close button
 	Mock.Put(state, 0, 1, 802, 1, SCALE)
 	FullBags(state, 900, BILL)
 	local f = _G.PackYerBagsFrame
-	eq(rawget(f, "template"), "BackdropTemplate", "no ButtonFrameTemplate (title, portrait, X)")
+	eq(rawget(f, "template"), nil, "no ButtonFrameTemplate (title, portrait, X): the kit's flat look")
 	eq(rawget(f, "lootLabel"), nil, "no 'Trying to loot' label")
 	has(f.lootName.text, "Curved Yellow Bill")
 	has(f.lootValue.text, "3")
-	eq(f.ok.text, "Delete & Loot")
+	eq(f.ok.label.text, "Delete & Loot")
 end)
 
 test("PackYerBags: loot a quest needs gets a pick even when everything is worth more", function()
@@ -931,7 +1006,7 @@ test("PackYerBags: bags full outside looting offers to free a slot; nothing is l
 	ok(ns.PYB.state.loot.makeRoom, "make-room mode")
 	eq(ns.PYB.state.selected, 1, "cheapest picked")
 	local f = _G.PackYerBagsFrame
-	eq(f.ok.text, "Delete")
+	eq(f.ok.label.text, "Delete")
 	eq(rawget(f.swap["in"].value, "text"), "Free slot", "swap line ends in a free slot")
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 1, "deleted")
@@ -999,8 +1074,8 @@ test("Delete & Loot re-checks BagsNasty's verdict at the click: an item it keeps
 	local api = FakeBagsNasty({ [850] = "VENDOR" })
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "850,804", "offered while BagsNasty says Sell")
-	eq(ns.PYB.state.selected, 1, "the scale is picked")
+	eq(ChoiceIDs(ns), "804,850", "offered while BagsNasty says Sell (after the grey junk)")
+	ns.PYB.state.selected = 2 -- the player picks the scale
 	api.verdicts[850] = "KEEP" -- a quest now asks for it; the window has not been redone yet
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 0, "nothing deleted")
@@ -1040,11 +1115,11 @@ test("The game's quest flags: quest items only when BagsNasty says Trash or Sell
 	local ns = Mock.Login(state)
 	local P, all = ns.PYB, ns.PYB.Categories()
 	local _, why = P.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), nil, all, 0, 1)
-	eq(why, "quest item", "no verdict: kept")
+	eq(why, "QUEST_ITEM", "no verdict: kept")
 	ok(P.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), { action = "DISCARD" }, all, 0, 1),
 		"BagsNasty says Trash: may go")
 	_, why = P.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(851), { action = "DISCARD" }, all, 0, 2)
-	eq(why, "starts a quest", "a starter whose quest is not done stays, whatever the verdict")
+	eq(why, "QUEST_STARTER", "a starter whose quest is not done stays, whatever the verdict")
 	_G.C_QuestLog.IsQuestFlaggedCompleted = function(id) return id == 77 end
 	ok(P.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(851), { action = "DISCARD" }, all, 0, 2),
 		"quest done: the starter may go")
@@ -1057,7 +1132,7 @@ test("The open window is redone when BagsNasty's verdicts change (BagsNasty with
 	local api = FakeBagsNasty({ [850] = "VENDOR" })
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "850,804")
+	eq(ChoiceIDs(ns), "804,850")
 	api.verdicts[850] = "KEEP"
 	Mock.Fire("QUEST_ACCEPTED", 1, 995001)
 	Mock.Fire("QUEST_LOG_UPDATE")
@@ -1076,7 +1151,7 @@ test("The open window is redone when BagsNasty says it has new verdicts (BagsNas
 	local api = FakeBagsNasty({ [850] = "VENDOR" }, { [850] = true, [804] = true })
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "850,804")
+	eq(ChoiceIDs(ns), "804,850")
 	api.verdicts[850] = "REVIEW"
 	ns.PYB.OnVerdictsChanged() -- BagsNasty calls this after each scan
 	eq(ChoiceIDs(ns), "804", "the Maybe item is gone from the window")
@@ -1091,7 +1166,7 @@ test("An item BagsNasty has not judged yet is never offered (BagsNasty with Judg
 	local ns = FullBags(state, 900, BILL)
 	eq(ChoiceIDs(ns), "804", "the scale is not judged yet")
 	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(850), nil, ns.PYB.Categories())
-	eq(why, ns.PYB.WAITING)
+	eq(why, "WAITING")
 	judged[850] = true
 	ns.PYB.OnVerdictsChanged()
 	eq(ChoiceIDs(ns), "850,804", "offered once judged")
@@ -1172,7 +1247,7 @@ test("Without BagsNasty: its engine inside PackYerBags offers a finished quest l
 	eq(verdict and verdict.action, "VENDOR", "finished quest leftover reads Sell")
 	eq(ChoiceIDs(ns), "804,7001", "the leftover is offered; the quest in the log, the starter and the summoner are not")
 	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 4), Kit().ItemFacts(7004), ns.PYB.Verdict(7004), nil, 0, 4)
-	has(why, "Maybe", "the summoning item reads Maybe")
+	eq(why, "HOLD_MAYBE", "the summoning item reads Maybe")
 end)
 
 test("Without BagsNasty or QuestieDB: quest items are never offered", function()
@@ -1203,7 +1278,7 @@ test("Blue items that are not gear are offered only when the player allows it", 
 	eq(ChoiceIDs(ns), "804", "BagsNasty's Trash and Sell do not let blue items through")
 	local _, why = ns.PYB.Eligible(Kit().SlotItem(0, 1), Kit().ItemFacts(860), { action = "DISCARD" },
 		ns.PYB.Categories())
-	eq(why, "blue item")
+	eq(why, "BLUE")
 	ns.PYB.OpenSettings("offer")
 	local box
 	for _, it in ipairs(ns.PYB.settings.pages.offer.items) do
