@@ -236,3 +236,18 @@ function Assess.ForItem(itemID)
 	current.extra[itemID] = result
 	return Assess.ApplyMark(result or nil, itemID)
 end
+
+-- True when the last scan looked at this item (verdict or not) and no newer scan is waiting (bag
+-- or quest change, combat, quest data still loading). Until then nothing should act on it.
+function Assess.Judged(itemID)
+	local a = ns.snapshot and ns.snapshot.assessment
+	local scan = ns.scanState
+	if not a or not a.seen or (scan and (scan.queued or scan.waitingForCombat)) then
+		return false
+	end
+	local quest = a.quest and a.quest.state
+	if quest == "idle" or quest == "building" then
+		return false
+	end
+	return a.seen[itemID] == true
+end
