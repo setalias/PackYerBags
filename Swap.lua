@@ -10,11 +10,31 @@ local state = PYB.state
 local Window = PYB.Window
 local Label = PYB.Label
 
--- Right-click on a choice: never offer that item again; the next cheapest takes its place.
+-- BagsNasty's way to put an item on its Always keep list (BagsNastyAPI.Keep), or nil: an older
+-- BagsNasty, or none. With it, one list covers both addons.
+local function KeepInBagsNasty()
+	local api = _G.BagsNastyAPI
+	return type(api) == "table" and type(api.Keep) == "function" and api.Keep or nil
+end
+
+-- What right-click on a choice does, as the menu says it: with BagsNasty the item joins its
+-- Always keep list, otherwise PackYerBags' own never-offer list.
+function PYB.ProtectLabel()
+	return KeepInBagsNasty() and "Always keep this item" or "Never offer this item"
+end
+
+-- Right-click on a choice: never offer that item again; the next one takes its place. With
+-- BagsNasty it goes on BagsNasty's Always keep list (one list for both), else on PackYerBags'
+-- own never-offer list.
 function PYB.NeverOffer(itemID, name)
-	PYB.Never()[itemID] = name or ("item " .. itemID)
-	PYB.Log(("%s: never offering %s again."):format(PYB.NAME,
-		Kit.EscapeText(name or ("item " .. itemID))))
+	local label = Kit.EscapeText(name or ("item " .. itemID))
+	local keep = KeepInBagsNasty()
+	if keep and pcall(keep, itemID, name) and PYB.AlwaysKept(itemID) then
+		PYB.Log(("%s: %s is now on BagsNasty's Always keep list."):format(PYB.NAME, label))
+	else
+		PYB.Never()[itemID] = name or ("item " .. itemID)
+		PYB.Log(("%s: never offering %s again."):format(PYB.NAME, label))
+	end
 	PYB.Changed()
 	if Window.IsShown() then
 		PYB.Refresh()
@@ -57,9 +77,9 @@ function PYB.OnVerdictsChanged()
 	end
 end
 
--- Click on the loot row: weigh the next item in the loot window instead (wraps around), so the
--- player can pick the loot from Pack Yer Bags itself.
-function PYB.NextLoot()
+-- The < and > beside the loot: weigh the previous or next item in the loot window instead (wraps
+-- around), so the player can pick the loot from PackYerBags itself. dir is -1 or 1.
+function PYB.StepLoot(dir)
 	local loot = state.loot
 	if not loot or not loot.slot or state.pending or state.preview then
 		return
@@ -68,17 +88,35 @@ function PYB.NextLoot()
 	if #slots < 2 then
 		return
 	end
-	local nextSlot = slots[1]
+	local at = 1
 	for i, s in ipairs(slots) do
 		if s == loot.slot then
-			nextSlot = slots[i % #slots + 1]
+			at = i
 		end
 	end
-	PYB.Offer(nextSlot)
+	PYB.Offer(slots[(at - 1 + dir) % #slots + 1])
+end
+
+-- After a swap's loot has left the loot window: tries the next item still on the corpse, so the
+-- player does not have to click each one. The game takes it if it fits (it stacks, say);
+-- otherwise it reports full bags and the window opens again for that item.
+function PYB.LootNext(cleared)
+	if not PYB.chain or cleared ~= PYB.chain then
+		return
+	end
+	PYB.chain = nil
+	if not PYB.Enabled() or not PYB.lootOpen or state.pending or Window.IsShown() then
+		return
+	end
+	local nextSlot = PYB.LootSlots()[1]
+	if nextSlot then
+		LootSlot(nextSlot)
+	end
 end
 
 -- Opens the window for one loot slot. Returns true when it opened.
 function PYB.Offer(slot)
+	PYB.chain = nil
 	local loot = PYB.LootItem(slot)
 	if not loot then
 		return false
@@ -112,7 +150,8 @@ function PYB.Preview()
 			local value = facts and PYB.Value(slot.itemID, slot.count, facts, slot.isBound)
 			if value and (not best or value > best.value) then
 				best = { bag = bag, bagSlot = slotIndex, itemID = slot.itemID, link = slot.link, name = facts.name,
-					icon = slot.icon, count = slot.count or 1, value = value, family = Kit.ItemFamily(slot.itemID) }
+					icon = slot.icon, count = slot.count or 1, value = value, family = Kit.ItemFamily(slot.itemID),
+					quality = slot.quality or facts.quality }
 			end
 		end
 	end
@@ -189,7 +228,7 @@ function PYB.Confirm()
 	local still, why = PYB.Eligible(slot, facts, PYB.Verdict(slot.itemID), nil, pick.bag, pick.slot)
 	if not still then
 		PYB.Refresh()
-		Fail(("%s was not deleted: %s. Have another look."):format(Label(pick), why or "not on offer now"))
+		Fail(("%s was not deleted: %s. Have another look."):format(Label(pick), PYB.WHY[why] or "not on offer now"))
 		return
 	end
 	local C = C_Item
@@ -243,6 +282,7 @@ function PYB.OnBagsChanged()
 	end
 	local stillThere = PYB.LootItem(p.loot.slot)
 	if stillThere and stillThere.link == p.loot.link then
+		PYB.chain = p.loot.slot -- once it is in the bags, the next item on the corpse is tried
 		LootSlot(p.loot.slot)
 		PYB.Log(("%s: deleted %s (%s), looting %s (%s)."):format(PYB.NAME, Label(p.pick),
 			Kit.MoneyText(p.pick.value), Label(p.loot), Kit.MoneyText(p.loot.value)))
@@ -267,8 +307,11 @@ function PYB.Setup()
 	PYB.On("LOOT_OPENED", function()
 		PYB.lootOpen, PYB.lastLootSlot = true, nil
 	end)
+	PYB.On("LOOT_SLOT_CLEARED", function(_, slot)
+		PYB.LootNext(slot)
+	end)
 	PYB.On("LOOT_CLOSED", function()
-		PYB.lootOpen, PYB.lastLootSlot = false, nil
+		PYB.lootOpen, PYB.lastLootSlot, PYB.chain = false, nil, nil
 		if not state.pending then
 			PYB.Close()
 		end
