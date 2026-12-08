@@ -6,8 +6,6 @@ local _, ns = ...
 local PYB = ns.PYB
 local Kit = LibStub("ForeverKit-1")
 
-local Pack = PYB
-
 -- PackYerBags' saved settings, for page widgets.
 local function DB()
 	return PYB.db
@@ -21,24 +19,24 @@ local function BuildSwap(page)
 	page:Section("Window")
 	page:Slider("Window size", nil, 50, 150, 5,
 		function()
-			return math.floor(Pack.Scale() * 100 + 0.5)
+			return math.floor(PYB.Scale() * 100 + 0.5)
 		end,
 		function(v)
-			Pack.SetScale(v / 100)
+			PYB.SetScale(v / 100)
 		end,
 		function(v)
 			return v .. "%"
 		end)
-	page:Slider("Items offered", "How many items from your bags the window shows.", 1, Pack.CHOICES_MAX, 1,
+	page:Slider("Items offered", "How many items from your bags the window shows.", 1, PYB.CHOICES_MAX, 1,
 		function()
-			return Pack.ChoiceCount()
+			return PYB.ChoiceCount()
 		end,
 		function(v)
 			PYB.db.choices = v
 		end,
 		tostring)
 	page:Buttons({ { "Preview swap", 120, function()
-		Pack.Preview()
+		PYB.Preview()
 	end } })
 	page:Text(("Delete & Loot key: Key Bindings > AddOns > %s."):format(PYB.standalone and "PackYerBags" or "BagsNasty"))
 end
@@ -77,7 +75,7 @@ end
 local function ScaleList(optional)
 	return function()
 		local out = {}
-		local scales = Pack.PawnScales()
+		local scales = PYB.PawnScales()
 		if #scales == 0 then
 			return out
 		end
@@ -106,7 +104,7 @@ local function BuildNever(page)
 	ScaleMenu(page, "Scale 2", "Optional, for your other spec.", "pawn2", true)
 	page:Section("Never offer")
 	PYB.neverRows = page:ItemList({ -- for tests
-		map = Pack.Never,
+		map = PYB.Never,
 		name = function(id, name)
 			return Kit.ItemName(id, type(name) == "string" and name or nil)
 		end,
@@ -123,7 +121,7 @@ function PYB.StatusLines()
 	local auctionator = type(Auctionator) == "table" and type(Auctionator.API) == "table"
 	local lines = {
 		auctionator and "Auctionator: found, auction prices count" or "Auctionator: not installed, vendor prices only",
-		Pack.PawnReady() and "Pawn: found, upgrades are kept" or "Pawn: not installed",
+		PYB.PawnReady() and "Pawn: found, upgrades are kept" or "Pawn: not installed",
 		_G.BagsNastyAPI and "BagsNasty: found, its Sell and Trash items can be offered" or "BagsNasty: not installed",
 	}
 	-- Without BagsNasty, PackYerBags' copy of its engine reads QuestieDB itself.
@@ -139,7 +137,7 @@ end
 local function BuildGeneral(page)
 	page:Buttons({
 		{ "Preview swap", 130, function()
-			Pack.Preview()
+			PYB.Preview()
 		end },
 		{ "Log", 80, function()
 			PYB.ShowLog()
@@ -183,7 +181,7 @@ PYB.PAGES = {
 -- The nav heading over PackYerBags' pages, with the power button that turns all of it on or off.
 PYB.GROUP = { group = "PackYerBags", power = {
 	get = function()
-		return Pack.Enabled()
+		return PYB.Enabled()
 	end,
 	set = function(on)
 		PYB.SetEnabled(on)

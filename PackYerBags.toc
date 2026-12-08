@@ -25,7 +25,11 @@ Libs\BagsNastyEngine\Learn.lua
 Libs\BagsNastyEngine\Engine.lua
 Libs\BagsNastyEngine\Assess.lua
 Libs\BagsNastyEngine\Marks.lua
+Skill.lua
+Pawn.lua
 Rules.lua
+Loot.lua
+Window.lua
 Swap.lua
 Pages.lua
 Options.lua
