@@ -6,8 +6,6 @@ local _, ns = ...
 local PYB = ns.PYB
 local Kit = LibStub("ForeverKit-1")
 
-local Pack = PYB
-
 -- -------------------------------------------------------------------- windows
 
 -- PackYerBags' own settings window, made on first use.
@@ -60,7 +58,7 @@ end
 -- The minimap and AddOn Compartment tooltip.
 local function FillTooltip(tooltip)
 	tooltip:AddLine("PackYerBags")
-	tooltip:AddLine(Pack.Enabled() and "Swaps on: offered when your bags are full." or "Swaps off.", 1, 1, 1, true)
+	tooltip:AddLine(PYB.Enabled() and "Swaps on: offered when your bags are full." or "Swaps off.", 1, 1, 1, true)
 	tooltip:AddLine(" ")
 	tooltip:AddLine("Left-click: settings", 0.7, 0.7, 0.7)
 	tooltip:AddLine("Right-click: preview the swap window", 0.7, 0.7, 0.7)
@@ -70,7 +68,7 @@ PYB.FillTooltip = FillTooltip
 -- Left-click opens settings, right-click shows the preview.
 local function Click(button)
 	if button == "RightButton" then
-		Pack.Preview()
+		PYB.Preview()
 	else
 		PYB.Settings():Toggle()
 	end
@@ -117,8 +115,8 @@ if PYB.standalone then
 
 	-- The key binding: press Delete & Loot.
 	function PackYerBags_Confirm()
-		if PYB.running and Pack.IsShown() then
-			Pack.Confirm()
+		if PYB.running and PYB.IsShown() then
+			PYB.Confirm()
 		end
 	end
 end
@@ -163,7 +161,7 @@ local function Toggle(arg)
 	if arg == "on" or arg == "off" then
 		PYB.SetEnabled(arg == "on")
 	end
-	PYB.Print(("swaps are %s. /pyb on|off changes it."):format(Pack.Enabled() and "on" or "off"))
+	PYB.Print(("swaps are %s. /pyb on|off changes it."):format(PYB.Enabled() and "on" or "off"))
 end
 
 -- /pyb help: every command in chat.
@@ -185,7 +183,7 @@ PYB.COMMANDS = {
 	on = Toggle,
 	off = Toggle,
 	preview = function()
-		Pack.Preview()
+		PYB.Preview()
 	end,
 	log = PYB.ShowLog,
 	minimap = function()
