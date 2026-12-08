@@ -9,7 +9,7 @@
 | `Libs/ForeverKit/` | The shared kit, also in BagsNasty: secret-value guards, money, events, the log, window spots (`Kit.lua`), bag and item reads (`Items.lua`), the settings window and its widgets (`Settings.lua`), the copyable text window (`TextWindow.lua`), the minimap button (`Minimap.lua`). |
 | `Core.lua` | Shared table, saved settings, settings from BagsNasty, the log, events, start-up. |
 | `Brain.lua` | Standalone only: hosts BagsNasty's engine when BagsNasty is not installed (helpers, saved table `PackYerBagsDB.brain`, scans) and answers like `BagsNastyAPI`. Not bundled into BagsNasty. |
-| `Libs/BagsNastyEngine/` | An exact copy of BagsNasty's decision engine (Compat, Scanner, ItemData, QuestData, Learn, Engine, Assess, Marks). Never edited here. Not bundled into BagsNasty. |
+| `Libs/BagsNastyEngine/` | An exact copy of BagsNasty's decision engine (Compat, Scanner, ItemData, QuestData, Learn, HandData, Engine, Assess, Marks). Never edited here. Not bundled into BagsNasty. |
 | `Rules.lua` | What can be offered, what it is worth, skill-up materials, Pawn upgrades. Plain functions, fully testable. |
 | `Swap.lua` | The swap window, Delete & Loot, the game's loot window, events. |
 | `Pages.lua` | Settings pages. BagsNasty's window shows the same pages. |
