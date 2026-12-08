@@ -6,12 +6,16 @@
 | --- | --- |
 | `PackYerBags.toc` | Addon metadata and load order. A new file here needs a full game restart. |
 | `Libs/LibStub/` | The library version stub (public domain). |
-| `Libs/ForeverKit/` | The shared kit, also in BagsNasty: secret-value guards, money, events, the log, window spots (`Kit.lua`), bag and item reads (`Items.lua`), the settings window and its widgets (`Settings.lua`), the copyable text window (`TextWindow.lua`), the minimap button (`Minimap.lua`). |
+| `Libs/ForeverKit/` | The shared kit, a copy of the ForeverKit repository: secret-value guards, money, events, the log, window spots (`Kit.lua`), bag and item reads (`Items.lua`), the settings window and its widgets (`Settings.lua`), the copyable text window (`TextWindow.lua`), the minimap button (`Minimap.lua`). |
 | `Core.lua` | Shared table, saved settings, settings from BagsNasty, the log, events, start-up. |
 | `Brain.lua` | Standalone only: hosts BagsNasty's engine when BagsNasty is not installed (helpers, saved table `PackYerBagsDB.brain`, scans) and answers like `BagsNastyAPI`. Not bundled into BagsNasty. |
 | `Libs/BagsNastyEngine/` | An exact copy of BagsNasty's decision engine (Compat, Scanner, ItemData, QuestData, Learn, HandData, Engine, Assess, Marks). Never edited here. Not bundled into BagsNasty. |
-| `Rules.lua` | What can be offered, what it is worth, skill-up materials, Pawn upgrades. Plain functions, fully testable. |
-| `Swap.lua` | The swap window, Delete & Loot, the game's loot window, events. |
+| `Skill.lua` | Materials that still give profession skill points. |
+| `Pawn.lua` | Gear upgrades, asked of Pawn. |
+| `Rules.lua` | What can be offered and why not (`PYB.Eligible`, codes in `PYB.WHY` and `PYB.KIND`), what it is worth, the order of the choices. Plain functions, fully testable. |
+| `Loot.lua` | Reading the game's loot window, and letting the player drag it. |
+| `Window.lua` | The swap window's frame: it only draws `PYB.state` (`PYB.Window`). |
+| `Swap.lua` | When the window opens, Delete & Loot, the next item after a swap, events. |
 | `Pages.lua` | Settings pages. BagsNasty's window shows the same pages. |
 | `Options.lua` | Own settings window, log window, minimap button, AddOn Compartment, Options > AddOns page, key binding, `/pyb`. |
 | `Bindings.xml` | The Delete & Loot key binding. |
@@ -40,11 +44,16 @@ PackYerBags ships on its own and bundled inside BagsNasty (`BagsNasty/Libs/PackY
 
 ## The kit
 
-`Libs/ForeverKit` is the master copy. LibStub keeps only the newest copy loaded, so:
+`Libs/ForeverKit` and `Libs/LibStub` are a copy of the [ForeverKit](https://github.com/setalias/ForeverKit)
+repository, which is the master. Never edit the kit here. To change it: edit and push in
+ForeverKit (raise `MINOR` in `Kit.lua`), then from the ForeverKit folder:
 
-- Bump `MINOR` in `Kit.lua` whenever any kit file changes.
-- Never remove or change the meaning of a kit function BagsNasty uses; add a new one instead.
-- Kit files start with `local Kit = ns.ForeverKitLoading; if not Kit then return end`.
+```
+tools/sync-to.sh ../packyerbags
+```
+
+It writes the commit into `Libs/ForeverKit/SOURCE`; `tools/check-kit.sh` in CI checks the copy
+against it. A new kit file needs a line in `PackYerBags.toc`.
 
 ## Updating BagsNasty's copy
 
@@ -54,8 +63,9 @@ Commit and push here, then from this folder:
 tools/sync-to-bagsnasty.sh ../bagsnasty
 ```
 
-It copies the kit and PackYerBags into BagsNasty and writes the commit into
-`Libs/PackYerBags/SOURCE`; BagsNasty's CI checks its copy against that commit.
+It copies PackYerBags' files (the list is in the script) into BagsNasty and writes the commit
+into `Libs/PackYerBags/SOURCE`; BagsNasty's CI checks its copy against that commit. BagsNasty
+takes the kit from ForeverKit itself.
 
 ## BagsNasty's engine
 

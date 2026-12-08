@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Junk goes first. The window lists Trash and grey junk, then Sell items, then things still worth having (materials, consumables, gear), cheapest first inside each. The pick is always one that loses no money.
+- After a swap, the next item on the corpse is tried by itself. If it does not fit either, the window opens again for it.
+- Several items on the corpse: step through them with the < > arrows beside the loot (the loot row is no longer a hidden button).
+- Each offered item says what it is in a quiet word: Trash, Junk, Sell, Material, Consumable, Gear.
+- When nothing can be offered because of a setting, the window says which one and has a button to it.
+- The swap window has the settings window's look: flat buttons, thin outlines, icons edged in the item's quality color.
+- Settings: Pawn sits with Gear on "What can be offered", "Never offer" has its own page, and options that do nothing right now are greyed out.
+- With BagsNasty: right-click in the swap window adds to BagsNasty's Always keep list, so there is one list. Needs a BagsNasty that has it; otherwise the Never offer list is used as before.
+- A BagsNasty too old to say when its verdicts are current is no longer asked for them: PackYerBags judges with its own copy of the engine.
+
 ## 1.1.4
 
 ### Fixed
