@@ -149,7 +149,12 @@ local function NewFrame(kind, name)
 		return self.checked == true
 	end
 	setmetatable(f, {
-		__index = function()
+		-- Any game method the mock does not model is a no-op. Refresh and Paint are the kit's own
+		-- optional fields on its controls (never game methods), so those stay nil when unset.
+		__index = function(_, key)
+			if key == "Refresh" or key == "Paint" then
+				return nil
+			end
 			return function() end
 		end,
 	})
