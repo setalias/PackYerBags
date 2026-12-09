@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 ### Changed
 - Junk goes first. The window lists Trash and grey junk, then Sell items, then things still worth having (materials, consumables, gear), cheapest first inside each. The pick is always one that loses no money.
