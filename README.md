@@ -56,10 +56,6 @@ Settings: left-click the minimap button, or type `/pyb`. With BagsNasty installe
 
 **Does it need other addons?** No. QuestieDB, Auctionator, Pawn and BagsNasty make it smarter when installed. Without QuestieDB, quest items are kept.
 
-## Feedback
-
-Found a bug or have an idea? Open an [issue on GitHub](https://github.com/setalias/packyerbags/issues).
-
 ## License
 
 MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

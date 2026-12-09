@@ -10,12 +10,12 @@ PackYerBags' own code is MIT licensed (see `LICENSE`). It contains or adapts the
 
 ## ForeverKit
 
-- What: `Libs/ForeverKit/`, setalias's shared kit for BagsNasty and PackYerBags (MIT, same as
+- What: `Libs/ForeverKit/`, the shared kit for BagsNasty and PackYerBags (MIT, same as
   this addon).
 
 ## BagsNasty engine
 
-- What: `Libs/BagsNastyEngine/`, the decision engine from setalias's BagsNasty (MIT, same as this
+- What: `Libs/BagsNastyEngine/`, the decision engine from BagsNasty (MIT, same as this
   addon), copied unchanged. Its quest rules are adapted from KW Quest Trash (Krool World Forever,
   below).
 
