@@ -296,6 +296,17 @@ test("the minimap button and the compartment: left-click settings, right-click p
 	entries[1].func(nil, { buttonName = "RightButton" })
 	ok(ns.PYB.IsShown(), "preview")
 	ok(ns.PYB.state.preview, "it is a preview")
+	ns.PYB.Click("RightButton")
+	ok(not ns.PYB.IsShown(), "the same click again closes the preview")
+	ns.PYB.db.minimapSwap = true
+	ns.PYB.settings:Close()
+	ns.PYB.Click("RightButton")
+	ok(ns.PYB.settings:IsShown(), "swapped: right-click opens settings")
+	ns.PYB.Click("RightButton")
+	ok(not ns.PYB.settings:IsShown(), "and closes them again")
+	ns.PYB.Click("LeftButton")
+	ok(ns.PYB.IsShown() and ns.PYB.state.preview, "swapped: left-click previews")
+	ns.PYB.db.minimapSwap = false
 	ok(ns.PYB.addOnsButton, "Options > AddOns page")
 end)
 
