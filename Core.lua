@@ -44,6 +44,7 @@ PYB.DEFAULTS = {
 	choices = 3, -- how many bag items the window offers (1 to 10)
 	upgrades = true, -- mark Pawn gear upgrades (scales in pawn1 / pawn2)
 	minimapHide = false,
+	minimapSwap = false, -- true: left-click the preview, right-click settings
 }
 
 -- BagsNasty 2.0's flat setting names -> PackYerBags' own.

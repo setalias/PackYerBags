@@ -60,15 +60,25 @@ local function FillTooltip(tooltip)
 	tooltip:AddLine("PackYerBags")
 	tooltip:AddLine(PYB.Enabled() and "Swaps on: offered when your bags are full." or "Swaps off.", 1, 1, 1, true)
 	tooltip:AddLine(" ")
-	tooltip:AddLine("Left-click: settings", 0.7, 0.7, 0.7)
-	tooltip:AddLine("Right-click: preview the swap window", 0.7, 0.7, 0.7)
+	local swapped = PYB.db and PYB.db.minimapSwap
+	tooltip:AddLine("Left-click: " .. (swapped and "preview the swap window" or "settings"), 0.7, 0.7, 0.7)
+	tooltip:AddLine("Right-click: " .. (swapped and "settings" or "preview the swap window"), 0.7, 0.7, 0.7)
 end
 PYB.FillTooltip = FillTooltip
 
--- Left-click opens settings, right-click shows the preview.
+-- Left-click opens settings, right-click shows the preview. The "Swap the minimap button's
+-- clicks" setting turns them around. The same click again closes what it opened.
 local function Click(button)
-	if button == "RightButton" then
-		PYB.Preview()
+	local right = button == "RightButton"
+	if PYB.db and PYB.db.minimapSwap then
+		right = not right
+	end
+	if right then
+		if PYB.IsShown() and PYB.state.preview then
+			PYB.Close()
+		else
+			PYB.Preview()
+		end
 	else
 		PYB.Settings():Toggle()
 	end

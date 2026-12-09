@@ -171,6 +171,13 @@ local function BuildGeneral(page)
 			PYB.db.minimapHide = not v
 			PYB.UpdateMinimap()
 		end)
+	page:Check("Swap the minimap button's clicks", "Left-click: preview. Right-click: settings.",
+		function()
+			return PYB.db.minimapSwap == true
+		end,
+		function(v)
+			PYB.db.minimapSwap = v and true or false
+		end)
 	page:Section("Status")
 	local status = page:Text("", 12, Kit.COLORS.text)
 	status.refresh = function()
