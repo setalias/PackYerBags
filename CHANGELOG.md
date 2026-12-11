@@ -2,6 +2,7 @@
 
 ## 1.3.0
 
+- Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged. Your other Forever addons' settings are one click away at the foot of the menu.
 - Now in German, French and Spanish. Verdicts, tooltips, windows, settings and chat replies follow your game language. English stays the fallback.
 
 ## 1.2.1
