@@ -68,7 +68,7 @@ local function ScaleList(optional)
 		if #scales == 0 then
 			return out
 		end
-		out[1] = { "", optional and L["None"] or "Pawn's visible scales" }
+		out[1] = { "", optional and L["None"] or L["Pawn's visible scales"] }
 		for _, sc in ipairs(scales) do
 			out[#out + 1] = { sc.name, sc.label }
 		end

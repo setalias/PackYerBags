@@ -14,7 +14,7 @@ local PYB = ns.PYB or {}
 ns.PYB = PYB
 
 PYB.NAME = "PackYerBags"
--- Translations: L["English text"] gives the client's language (Locales/*.lua fill it), or the
+-- Translations: L[english] gives the client's language (Locales/*.lua fill it), or the
 -- English text itself. Kept on PYB, apart from BagsNasty's own table when bundled.
 PYB.L, PYB.AddLocale = Kit.NewLocale()
 local L = PYB.L

@@ -1,10 +1,19 @@
 ## Interface: 16001
 ## Title: PackYerBags
 ## Notes: Bags full while looting? Swap your cheapest junk for the loot. Deletes only when you press Delete & Loot. /pyb
+## Notes-deDE: Taschen voll beim Plündern? Tausche deinen billigsten Plunder gegen die Beute. Löscht nur, wenn du Löschen & Plündern drückst. /pyb
+## Notes-frFR: Sacs pleins au butin ? Échangez votre camelote la moins chère contre le butin. Ne détruit que quand vous appuyez sur Détruire et ramasser. /pyb
+## Notes-esES: ¿Bolsas llenas al despojar? Cambia tu basura más barata por el botín. Solo borra cuando pulsas Borrar y despojar. /pyb
+## Notes-esMX: ¿Bolsas llenas al despojar? Cambia tu basura más barata por el botín. Solo borra cuando pulsas Borrar y despojar. /pyb
 ## Author: rooster808
 ## Version: @project-version@
 ## Category: Inventory
+## Category-deDE: Inventar
+## Category-frFR: Inventaire
+## Category-esES: Inventario
+## Category-esMX: Inventario
 ## X-Curse-Project-ID: 1856462
+## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
 ## OptionalDeps: QuestieDB, Auctionator, Pawn, BagsNasty
 ## SavedVariables: PackYerBagsDB
