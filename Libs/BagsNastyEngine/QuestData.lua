@@ -684,7 +684,7 @@ local QUEST_FIELDS = {
 	"name", "questLevel", "requiredLevel", "requiredRaces", "requiredClasses", "exclusiveTo",
 	"breadcrumbForQuestId", "requiredMaxLevel", "availableUntilCompleted", "preQuestGroup",
 	"preQuestSingle", "specialFlags", "questFlags", "zoneOrSort", "requiredSkill",
-	"requiredMinRep", "reputationReward", "finishedBy", "startedBy", "objectives",
+	"requiredMinRep", "reputationReward", "finishedBy", "startedBy", "objectives", "parentQuest",
 }
 
 -- Static facts QuestieDB has for a quest, or nil when it does not know the quest.
