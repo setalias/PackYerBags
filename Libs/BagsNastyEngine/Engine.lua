@@ -1026,9 +1026,31 @@ end
 
 local DELIVERED_ROLES = { objective = true, required = true, provided = true }
 
--- The turn-in NPC when the item can be handed in right now, else nil. Two cases only, so the
--- bag mark never sends anyone on a wasted trip: a quest in the log the game calls complete, or
--- a delivery quest the item finishes on the spot (see DeliverNow).
+-- True when taking this banked item out would finish a quest in the log: every objective still
+-- open is this item by name, and the bank holds enough of it. The log only counts what is
+-- carried, so such a quest reads unfinished while the item sits in the bank.
+local function BankFinishes(entry, item)
+	if item.location ~= "bank" or type(item.name) ~= "string" or type(entry.objectives) ~= "table" then
+		return false
+	end
+	local open = 0
+	for _, o in ipairs(entry.objectives) do
+		if type(o) == "table" and o.finished ~= true then
+			local missing = (tonumber(o.need) or 1) - (tonumber(o.have) or 0)
+			if type(o.itemName) ~= "string" or o.itemName:lower() ~= item.name:lower()
+				or missing > (tonumber(item.count) or 0) then
+				return false
+			end
+			open = open + 1
+		end
+	end
+	return open > 0
+end
+
+-- The turn-in NPC when the item can be handed in right now, else nil. Three cases only, so the
+-- bag mark never sends anyone on a wasted trip: a quest in the log the game calls complete, one
+-- that only waits for this item to come out of the bank (BankFinishes; fromBank is set), or a
+-- delivery quest the item finishes on the spot (see DeliverNow).
 function Engine.ReadyTurnin(result, item, ctx)
 	if not ctx.Turnin then
 		return nil
@@ -1046,6 +1068,7 @@ function Engine.ReadyTurnin(result, item, ctx)
 						ready = false
 					end
 				end
+				ready = ready or (entry ~= nil and BankFinishes(entry, item))
 			elseif q.role == "objective" and (q.state == "OPEN" or q.state == "OUTLEVELED") then
 				ready = Engine.DeliverNow(q.questID, item, ctx)
 			end
@@ -1055,6 +1078,7 @@ function Engine.ReadyTurnin(result, item, ctx)
 			if t then
 				t.questID = q.questID
 				t.questName = q.name
+				t.fromBank = item.location == "bank" or nil -- take it out first
 				return t
 			end
 		end
