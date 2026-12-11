@@ -42,6 +42,8 @@ read_globals = {
 	"InCombatLockdown",
 	"Minimap",
 	"GameTooltip",
+	"PlaySound",
+	"SOUNDKIT",
 	"GetCursorPosition",
 	"Auctionator",
 	"IsControlKeyDown",
