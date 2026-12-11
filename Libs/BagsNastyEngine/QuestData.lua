@@ -137,6 +137,71 @@ local function IndexQuest(questID)
 	end
 end
 
+-- What each quest hands out: [questID] = { itemID, ... }, from ItemDB.questRewards. QuestieDB
+-- keeps rewardIndex on the item, so every item is read once, in slices, after the quest index is
+-- done. Until then (and for quests it lists no reward for) QuestData.RewardItems says nothing.
+local rewardIndex = { state = "idle", byQuest = {}, position = 0, total = 0 }
+QuestData.rewards = rewardIndex
+
+local function RewardStep()
+	if rewardIndex.state ~= "building" then
+		return
+	end
+	if ns.InCombat() then
+		C_Timer.After(1, RewardStep)
+		return
+	end
+	local ids = rewardIndex.ids
+	local last = math.min(rewardIndex.position + SLICE, rewardIndex.total)
+	for i = rewardIndex.position + 1, last do
+		local ok, v = pcall(ItemDB.GetAll, ids[i], { "questRewards" })
+		for _, questID in ipairs(ok and type(v) == "table" and type(v[1]) == "table" and v[1] or {}) do
+			questID = Number(questID)
+			if questID and questID ~= 0 then
+				local list = rewardIndex.byQuest[questID] or {}
+				rewardIndex.byQuest[questID] = list
+				list[#list + 1] = ids[i]
+			end
+		end
+	end
+	rewardIndex.position = last
+	if last >= rewardIndex.total then
+		rewardIndex.state, rewardIndex.ids = "ready", nil
+		return
+	end
+	C_Timer.After(0, RewardStep)
+end
+
+-- Starts reading quest rewardIndex (once the quest index is ready). Safe to call more than once.
+local function StartRewards()
+	if rewardIndex.state ~= "idle" or type(ItemDB) ~= "table" or type(ItemDB.GetAllIds) ~= "function" then
+		return
+	end
+	local ok, ids = pcall(ItemDB.GetAllIds)
+	if not ok or type(ids) ~= "table" then
+		rewardIndex.state = "unavailable"
+		return
+	end
+	rewardIndex.ids, rewardIndex.total, rewardIndex.position = ids, #ids, 0
+	rewardIndex.state = "building"
+	C_Timer.After(0, RewardStep)
+end
+
+-- The names of the items a quest hands out, in item ID order, or nil when QuestieDB lists none
+-- (or has not been read yet). It does not say whether you get them all or pick one.
+function QuestData.RewardItems(questID)
+	local list = rewardIndex.state == "ready" and rewardIndex.byQuest[questID]
+	if not list then
+		return nil
+	end
+	local names = {}
+	for _, itemID in ipairs(list) do
+		local ok, v = pcall(ItemDB.GetAll, itemID, { "name" })
+		names[#names + 1] = ok and type(v) == "table" and String(v[1]) or nil
+	end
+	return #names > 0 and names or nil
+end
+
 -- Indexes the next slice of quests, then reschedules itself until done. Waits out combat.
 local function Step()
 	if index.state ~= "building" then
@@ -157,6 +222,7 @@ local function Step()
 		index.ids = nil
 		wipe(questCache)
 		ns.Notify("QUEST_INDEX_READY")
+		StartRewards()
 		return
 	end
 	C_Timer.After(0, Step)
