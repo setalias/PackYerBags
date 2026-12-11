@@ -1415,6 +1415,53 @@ local function Sized(page, view)
 	end
 end
 
+
+test("reset page: only what the page shows goes back to default, and Undo brings it back", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	local db = ns.PYB.db
+	db.choices, db.scale, db.lootMove = 7, 1.3, false -- on the swap page
+	db.gear2, db.minimapSwap = true, true -- on other pages
+	ns.PYB.OpenSettings("swap")
+	local S = ns.PYB.settings
+	local b = S.resetButton
+	ok(b and b.shown ~= false, "a Reset page button in the footer")
+	eq(b.label.text, "Reset page")
+	b.scripts.OnClick(b)
+	eq(db.choices, 3)
+	eq(db.scale, 1)
+	eq(db.lootMove, true)
+	eq(db.gear2, true, "another page's setting stays")
+	eq(db.minimapSwap, true)
+	eq(b.label.text, "Undo")
+	eq(S.resetSaid.text, "3 settings are back to their defaults.")
+	b.scripts.OnClick(b)
+	eq(db.choices, 7, "undo")
+	eq(db.scale, 1.3)
+	eq(db.lootMove, false)
+	eq(b.label.text, "Reset page")
+	eq(S.resetSaid.text, "Your settings are back.")
+	-- Reset, then leave the page: the undo is gone.
+	b.scripts.OnClick(b)
+	S:Select("offer")
+	eq(b.label.text, "Reset page")
+	eq(S.resetSaid.text, "")
+	eq(db.choices, 3)
+	b.scripts.OnClick(b)
+	eq(db.gear2, false, "the offer page's own setting")
+	eq(S.resetSaid.text, "1 setting is back to its default.")
+	S:Select("swap")
+	b.scripts.OnClick(b)
+	eq(S.resetSaid.text, "This page is already at its defaults.")
+	eq(b.label.text, "Reset page")
+	-- A page with nothing to reset has no button; neither do search results.
+	S:Select("never")
+	eq(b.shown, false, "no controls, no button")
+	S:Select("swap")
+	ok(b.shown ~= false)
+	S:Search("minimap")
+	eq(b.shown, false, "hidden while searching")
+end)
+
 test("settings search: finds rows on every page, a click opens the page and ends the search", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	ns.PYB.OpenSettings("swap")

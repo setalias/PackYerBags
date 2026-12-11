@@ -224,3 +224,14 @@ for _, def in ipairs(PYB.PAGES) do
 end
 PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general", label = L["Minimap, log & commands"],
 	subtitle = L["The minimap button, the log and what PackYerBags works with."], build = BuildGeneral, db = DB }
+
+-- "Reset page": every page saves in PackYerBags' own settings, so each brings their defaults
+-- (BagsNasty's window shows these pages too). After a reset or its undo the minimap button follows.
+for _, def in ipairs(PYB.OWN_PAGES) do
+	if def.build then
+		def.defaults = PYB.DEFAULTS
+		def.onReset = function()
+			PYB.UpdateMinimap()
+		end
+	end
+end
