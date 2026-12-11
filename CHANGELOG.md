@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - Now in German, French and Spanish. Verdicts, tooltips, windows, settings and chat replies follow your game language. English stays the fallback.
 
