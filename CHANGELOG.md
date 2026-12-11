@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+### Changed
+- About 55 one of a kind items are never offered for a swap: one-time quest rewards with a unique use (Luffa, Carrot on a Stick, Linken's Boomerang), rare drops (Tidal Charm, Orb of Deception), fishing prizes, PvP insignias, dungeon keys and the Philosopher's Stone.
+
 ## 1.2.0
 
 ### Added
