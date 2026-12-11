@@ -23,8 +23,9 @@
 -- A page def may also carry: shown(page) and hidden(page) (the page came up / went away, also
 -- with the window), tick(page) (once a second while it shows), and pinned = { height, build =
 -- fn(frame, page) } for an area that stays at the top of the page and does not scroll, and
--- aliases = { "oldkey" } for keys that used to name a page of their own, and its own defaults
--- and onReset when its db is its own.
+-- aliases = { "oldkey" } for keys that used to name a page of their own. "Reset page": a page
+-- with its own db brings its own defaults (and onReset); reset = { db = fn, defaults = table }
+-- names another saved table to reset in; reset = false leaves the button out.
 --   S:Open(key)  S:Toggle()  S:IsShown()  S:Refresh()  S.pages[key]  S.frame
 --
 -- A page is a list of items stacked top to bottom. Each item has place(y, width), which
@@ -2243,18 +2244,37 @@ local function Differing(defaults, db, out, depth)
 	end
 end
 
--- The defaults for this page's settings (the page def's, or the window's), or nil.
-function Page:Defaults()
-	local defaults = self.def.defaults or self.window.defaults
+-- The saved table "Reset page" works on and its defaults, or nil when the page cannot be
+-- reset. A page def's reset = { db = fn, defaults = table } names both; reset = false turns it
+-- off. Otherwise a page with its own db needs its own defaults (the window's are for the
+-- window's db and would not fit), and any other page uses the window's.
+function Page:ResetScope()
+	local def, window = self.def, self.window
+	local db, defaults
+	if def.reset == false then
+		return nil
+	elseif type(def.reset) == "table" then
+		db, defaults = def.reset.db, def.reset.defaults
+	elseif def.db then
+		db, defaults = def.db, def.defaults
+	else
+		db, defaults = window.db, def.defaults or window.defaults
+	end
 	if type(defaults) == "function" then
 		defaults = defaults()
 	end
-	return type(defaults) == "table" and defaults or nil
+	if type(db) == "function" then
+		db = db()
+	end
+	if type(db) ~= "table" or type(defaults) ~= "table" then
+		return nil
+	end
+	return db, defaults
 end
 
 -- True when this page can be reset: it has defaults and controls that show saved values.
 function Page:CanReset()
-	return #self.probes > 0 and self:Defaults() ~= nil
+	return #self.probes > 0 and self:ResetScope() ~= nil
 end
 
 -- What every control on the page shows now.
@@ -2273,17 +2293,18 @@ end
 -- { { t = table, k = key, v = old value } }, empty when the page was at its defaults already.
 function Page:ResetToDefaults()
 	local undo = {}
-	local defaults = self:Defaults()
-	if not defaults then
+	local db, defaults = self:ResetScope()
+	if not db then
 		return undo
 	end
-	local db = self.db()
 	local tries = {}
 	Differing(defaults, db, tries, 0)
 	-- An on/off setting with no default listed is on until it is saved as off.
-	for key in pairs(self.toggleKeys) do
-		if defaults[key] == nil and rawget(db, key) == false then
-			tries[#tries + 1] = { t = db, k = key }
+	if db == self.db() then
+		for key in pairs(self.toggleKeys) do
+			if defaults[key] == nil and rawget(db, key) == false then
+				tries[#tries + 1] = { t = db, k = key }
+			end
 		end
 	end
 	local count = #self.probes
