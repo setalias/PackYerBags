@@ -228,6 +228,8 @@ Data.HAND = {
 	-- Zul'Gurub, Gahz'ranka: Zulian Mudskunks make a Mudskunk Lure, fished at the Muddy Churning Waters.
 	[19974] = { "KEEP", "Summons Gahz'ranka in Zul'Gurub." }, -- Mudskunk Lure
 	[19975] = { "KEEP", "Makes a Mudskunk Lure, which summons Gahz'ranka." }, -- Zulian Mudskunk
+	-- Gear worth holding on to for what its Use does (players' advice, not a quest).
+	[19141] = { "KEEP", "Removes bleeds. Worth holding on to." }, -- Luffa
 	-- Checked one by one (2026-12-06, warcraft.wiki.gg).
 	[23008] = { "DISCARD", "Scourge Invasion letter. No quest uses it." }, -- Sealed Research Report
 	[23010] = { "DISCARD", "Scourge Invasion letter. No quest uses it." }, -- Sealed Research Report
