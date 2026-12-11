@@ -21,6 +21,8 @@ function PYB.Settings()
 				margin = 4, x = 8, fadeFrom = 0.7 },
 			pages = PYB.OWN_PAGES,
 			onError = PYB.Fault,
+			version = Kit.Version(PYB.ADDON),
+			suite = "PackYerBags",
 		})
 		PYB.watchers[#PYB.watchers + 1] = function()
 			PYB.settings:Refresh()
@@ -232,6 +234,10 @@ function PYB.SetupOptions()
 	if not PYB.standalone or PYB.Hosted() then
 		return -- BagsNasty's window, minimap button and options page cover it
 	end
+	-- The other Forever addons' settings windows offer this one at the foot of their menu.
+	Kit.RegisterSuite({ key = "PackYerBags", title = "PackYerBags", icon = PYB.ICON, open = function()
+		PYB.OpenSettings()
+	end, window = PYB.Settings })
 	local ok, err = pcall(PYB.CreateAddOnsPage)
 	if not ok then
 		PYB.Fault("options: " .. tostring(err))

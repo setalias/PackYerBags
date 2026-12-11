@@ -1396,6 +1396,135 @@ test("Stale verdict repro: a quest accepted while the window is open never costs
 	end
 end)
 
+-- ---------------------------------------------------------------- the kit's menu system
+
+-- A scroll frame and its content that report sizes, so scrolling can be tested.
+local function Sized(page, view)
+	local at = 0
+	page.scroll.GetHeight = function()
+		return view
+	end
+	page.content.GetHeight = function(f)
+		return rawget(f, "height") or 0
+	end
+	page.scroll.GetVerticalScroll = function()
+		return at
+	end
+	page.scroll.SetVerticalScroll = function(_, y)
+		at = y
+	end
+end
+
+test("settings search: finds rows on every page, a click opens the page and ends the search", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	ns.PYB.OpenSettings("swap")
+	local S = ns.PYB.settings
+	local box = S.searchBox
+	ok(box, "a search box over the menu")
+	box:SetText("m")
+	box.scripts.OnTextChanged(box)
+	ok(not S.searching, "one letter is not a search")
+	eq(box.text, "m", "and the letter stays in the box")
+	box:SetText("minimap")
+	box.scripts.OnTextChanged(box)
+	ok(S.searching, "searching")
+	eq(S.frame.title.text, "Search")
+	eq(S.pages.swap.scroll.shown, false, "the page gives way to the results")
+	local keys, labels = {}, {}
+	for _, hit in ipairs(S.hits) do
+		keys[hit.key] = true
+		labels[hit.label] = hit
+	end
+	ok(keys.general, "found on a page that was never opened")
+	ok(labels["Minimap button"] and labels["Swap the minimap button's clicks"], "both minimap rows")
+	ok(labels["/pyb minimap"], "the command too")
+	has(S.results.rows[1].label.text, "|cff", "the word is marked in gold")
+	-- Every word has to match.
+	box:SetText("minimap swap")
+	box.scripts.OnTextChanged(box)
+	eq(#S.hits, 1, "both words")
+	-- Enter goes to the first result.
+	box.scripts.OnEnterPressed(box)
+	ok(not S.searching, "search over")
+	eq(S.current, "general", "its page is open")
+	eq(box.text, "", "box emptied")
+	ok(S.pages.general.scroll.shown, "page showing")
+	-- Nothing found says so; Escape brings the page back.
+	box:SetText("zzzz")
+	box.scripts.OnTextChanged(box)
+	eq(#S.hits, 0)
+	ok(S.results.none.shown, "says nothing was found")
+	has(S.results.none.text, "zzzz")
+	box.scripts.OnEscapePressed(box)
+	ok(not S.searching and S.pages.general.scroll.shown, "Escape ends the search")
+	eq(S.frame.title.text, "Minimap, log & commands", "title back")
+	-- Closing the window ends a search.
+	box:SetText("pawn")
+	box.scripts.OnTextChanged(box)
+	ok(S.searching)
+	S:Close()
+	ok(not S.searching, "closed with the window")
+	eq(ns.PYB.lastError, nil, "no page failed")
+end)
+
+test("settings: a long page lists its sections in the menu, the one in view is marked", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	ns.PYB.OpenSettings("swap")
+	local S = ns.PYB.settings
+	local page = S.pages.swap
+	eq(#page.sections, 3, "three sections on the Swap page")
+	eq(S.outlineUsed, 0, "a page that fits lists nothing")
+	Sized(page, 60)
+	page:Layout()
+	S:LayoutNav()
+	eq(S.outlineUsed, 3, "one entry per section")
+	eq(S.outline[1].label.text, "When it opens")
+	ok(S.outline[1].active and not S.outline[2].active, "the first is in view")
+	local second = S.outline[2].button
+	second.scripts.OnClick(second)
+	ok(page.scroll:GetVerticalScroll() > 0, "a click scrolls there")
+	ok(S.outline[2].active and not S.outline[1].active, "and it is marked")
+	S:Open("never")
+	eq(S.outlineUsed, 0, "gone on a page without sections")
+end)
+
+test("settings: old page keys, the version and the other addons at the foot of the menu", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local opened, db = 0, {}
+	K.RegisterSuite({ key = "Other", title = "Other", icon = "x", open = function()
+		opened = opened + 1
+	end })
+	local S = K.NewSettings({ name = "KitTestSettings", db = function()
+		return db
+	end, header = { text = "Test" }, version = "v9.9.9", suite = "Mine", pages = {
+		{ key = "one", label = "One", build = function(page)
+			page:Section("First")
+			page:Check("A box", "its note", function()
+				return true
+			end, function() end)
+		end },
+		{ key = "two", label = "Two", aliases = { "old" }, build = function(page)
+			page:Table({ { "/cmd", "does a thing" } })
+		end },
+	} })
+	K.RegisterSuite({ key = "Mine", title = "Mine", icon = "y", open = function() end })
+	S:Open("old")
+	eq(S.current, "two", "an old key opens the page it moved to")
+	eq(db.settingsPage, "two")
+	eq(#S.suiteButtons, 2, "PackYerBags and the other addon, not itself")
+	local b = S.suiteButtons[2]
+	b.scripts.OnClick(b)
+	eq(opened, 1, "a click opens the other addon's settings")
+	ok(not S:IsShown(), "and closes this window")
+	S:Open("one")
+	local hits = S:Find("thing")
+	eq(#hits, 1)
+	eq(hits[1].key, "two", "table rows are found")
+	eq(#S:Find("note"), 1, "notes are searched")
+	eq(#S:Find("first"), 2, "a section finds itself and its rows")
+end)
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	os.exit(1)
