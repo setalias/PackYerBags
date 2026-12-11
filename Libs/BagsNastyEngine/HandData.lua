@@ -367,7 +367,7 @@ Data.KEPT_FOR = {
 	[15846] = "Leatherworkers need it to refine Deeprock Salt.", -- Salt Shaker
 	[16207] = "Enchanters need it to enchant.", -- Runed Arcanite Rod
 	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
-	[5462] = "A one-of-a-kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
+	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
 	[274444] = PVP, -- Greater Insignia of the Horde
 	[274445] = PVP, -- Greater Insignia of the Alliance
 }
