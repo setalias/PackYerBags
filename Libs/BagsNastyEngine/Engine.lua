@@ -1026,25 +1026,27 @@ end
 
 local DELIVERED_ROLES = { objective = true, required = true, provided = true }
 
--- True when taking this banked item out would finish a quest in the log: every objective still
--- open is this item by name, and the bank holds enough of it. The log only counts what is
--- carried, so such a quest reads unfinished while the item sits in the bank.
+-- True when taking this banked item out would finish a quest in the log (one the item is
+-- delivered for): nothing else is still open, and the bank holds enough of it. The log only
+-- counts what is carried, so such a quest reads unfinished while the item sits in the bank.
+-- An open objective that names another item, or is not an item at all, means no. One the game
+-- gives no name for, or a log that lists nothing open, is taken to be this item.
 local function BankFinishes(entry, item)
-	if item.location ~= "bank" or type(item.name) ~= "string" or type(entry.objectives) ~= "table" then
+	if item.location ~= "bank" or type(item.name) ~= "string" then
 		return false
 	end
-	local open = 0
-	for _, o in ipairs(entry.objectives) do
+	for _, o in ipairs(type(entry.objectives) == "table" and entry.objectives or {}) do
 		if type(o) == "table" and o.finished ~= true then
 			local missing = (tonumber(o.need) or 1) - (tonumber(o.have) or 0)
-			if type(o.itemName) ~= "string" or o.itemName:lower() ~= item.name:lower()
-				or missing > (tonumber(item.count) or 0) then
+			if type(o.itemName) == "string" and o.itemName:lower() ~= item.name:lower() then
 				return false
 			end
-			open = open + 1
+			if (o.type ~= nil and o.type ~= "item") or missing > (tonumber(item.count) or 0) then
+				return false
+			end
 		end
 	end
-	return open > 0
+	return true
 end
 
 -- The turn-in NPC when the item can be handed in right now, else nil. Three cases only, so the
