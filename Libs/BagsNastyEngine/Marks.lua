@@ -9,7 +9,7 @@ local Assess = ns.Assess
 
 -- Items the player marked to always keep, account-wide:
 -- db.keep[itemID] = { was = "DISCARD", why = "QUEST_COMPLETED", name = "...", at = time }
--- "was" is what BagsNasty said before the mark, so a report shows where it was wrong.
+-- "was" is what BagsNasty said before the mark.
 function Assess.Marks()
 	local db = ns.db
 	if not db then
