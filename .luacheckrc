@@ -23,6 +23,12 @@ globals = {
 -- Game API the addon reads.
 read_globals = {
 	"GetLocale",
+	-- The kit's block list check (Kit.IsBlocked).
+	"UnitFullName",
+	"UnitName",
+	"GetNormalizedRealmName",
+	"GetRealmName",
+	"UNKNOWNOBJECT",
 	"GOLD_AMOUNT_SYMBOL",
 	"SILVER_AMOUNT_SYMBOL",
 	"COPPER_AMOUNT_SYMBOL",

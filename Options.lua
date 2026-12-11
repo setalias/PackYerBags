@@ -214,6 +214,9 @@ PYB.COMMANDS = {
 
 -- Runs a /pyb command line.
 function PYB.Command(line)
+	if Kit.IsBlocked() then
+		return
+	end
 	local cmd = ((line or ""):match("^%s*(%S*)") or ""):lower()
 	local fn = PYB.COMMANDS[cmd]
 	if fn then

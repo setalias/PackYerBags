@@ -1,6 +1,6 @@
 # Third-party notices
 
-PackYerBags' own code is MIT licensed (see `LICENSE`). It contains or adapts the following.
+PackYerBags' own code is all rights reserved (see `LICENSE`). It contains or adapts the following.
 
 ## LibStub
 
@@ -10,14 +10,14 @@ PackYerBags' own code is MIT licensed (see `LICENSE`). It contains or adapts the
 
 ## ForeverKit
 
-- What: `Libs/ForeverKit/`, the shared kit for BagsNasty and PackYerBags (MIT, same as
-  this addon).
+- What: `Libs/ForeverKit/`, the shared kit for these addons, by the same author (all rights
+  reserved, same as this addon).
 
 ## BagsNasty engine
 
-- What: `Libs/BagsNastyEngine/`, the decision engine from BagsNasty (MIT, same as this
-  addon), copied unchanged. Its quest rules are adapted from KW Quest Trash (Krool World Forever,
-  below).
+- What: `Libs/BagsNastyEngine/`, the decision engine from BagsNasty, by the same author
+  (all rights reserved, same as this addon), copied unchanged. Its quest rules are adapted
+  from KW Quest Trash (Krool World Forever, below).
 
 ## Krool World Forever
 

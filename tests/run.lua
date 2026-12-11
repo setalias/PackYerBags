@@ -125,6 +125,26 @@ test("the kit: an older or equal copy loaded later changes nothing, a newer one 
 	eq(kit.MEDIA, "Interface\\AddOns\\BagsNasty\\Libs\\ForeverKit\\media\\", "media from the newer copy")
 end)
 
+test("the kit's block list: a listed player gets no events and no /pyb, everyone else starts", function()
+	local ns = Mock.Boot()
+	local kit = Kit()
+	eq(#kit.BLOCKED, 0, "the list ships empty")
+	eq(kit.IsBlocked(), false, "nobody listed")
+	kit.blocked = nil
+	kit.BLOCKED = { "Someone-Else", "thrallson - test realm" }
+	Mock.Fire("PLAYER_LOGIN")
+	eq(kit.IsBlocked(), true, "Name-Realm matches whatever the case and spaces")
+	eq(_G.PackYerBags, nil, "never started")
+	eq(SlashCmdList.PACKYERBAGS, nil, "no /pyb")
+	eq(ns.PYB.db, nil, "no saved settings touched")
+	Mock.Boot()
+	kit = Kit()
+	kit.BLOCKED = { "Thrallson-Otherrealm", "Thrall-Testrealm" }
+	Mock.Fire("PLAYER_LOGIN")
+	eq(kit.IsBlocked(), false, "same name on another realm, or another name, is not blocked")
+	ok(_G.PackYerBags, "started")
+end)
+
 -- ---------------------------------------------------------------- settings from BagsNasty
 
 test("first start: PackYerBags settings and the never-offer list come over from BagsNasty 2.0", function()
