@@ -161,7 +161,7 @@ function Panel:CreateFooter(defs, withClose)
 		previous = b
 	end
 	if withClose ~= false then
-		local close = Kit.FlatButton(footer, "Close", 80, function()
+		local close = Kit.FlatButton(footer, Kit.L["Close"], 80, function()
 			win:Hide()
 		end)
 		close:SetHeight(24)

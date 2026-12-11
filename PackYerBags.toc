@@ -17,6 +17,9 @@ Libs\ForeverKit\Panel.lua
 Libs\ForeverKit\TextWindow.lua
 Libs\ForeverKit\Minimap.lua
 Core.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
 Brain.lua
 Libs\BagsNastyEngine\Compat.lua
 Libs\BagsNastyEngine\Scanner.lua
