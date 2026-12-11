@@ -18,12 +18,9 @@ local function Unescape(s)
 	return (loadstring("return \"" .. s .. "\""))()
 end
 
-local wanted, where = {}, {}
-local function Want(key, from)
-	if not wanted[key] then
-		wanted[key] = true
-		where[key] = from
-	end
+local wanted = {}
+local function Want(key)
+	wanted[key] = true
 end
 
 -- Every L["..."] literal in a file: finds L[" (not part of a longer name), then reads the
