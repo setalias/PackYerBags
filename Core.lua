@@ -14,6 +14,10 @@ local PYB = ns.PYB or {}
 ns.PYB = PYB
 
 PYB.NAME = "PackYerBags"
+-- Translations: L["English text"] gives the client's language (Locales/*.lua fill it), or the
+-- English text itself. Kept on PYB, apart from BagsNasty's own table when bundled.
+PYB.L, PYB.AddLocale = Kit.NewLocale()
+local L = PYB.L
 PYB.ADDON = ADDON -- the folder this copy loaded from ("PackYerBags" or "BagsNasty")
 PYB.standalone = ADDON == "PackYerBags"
 PYB.DB_VERSION = 1
@@ -281,8 +285,7 @@ function PYB.QuietOldBagsNasty()
 		return false
 	end
 	bn.pack = false
-	PYB.Log("BagsNasty's built-in Pack Yer Bags is switched off: this addon runs it now. "
-		.. "Update BagsNasty to get rid of the old copy.")
+	PYB.Log(L["BagsNasty's built-in PackYerBags is switched off: this addon runs it now. Update BagsNasty to get rid of the old copy."]) -- luacheck: no max line length
 	return true
 end
 

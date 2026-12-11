@@ -20,6 +20,7 @@
 
 local _, ns = ...
 local PYB = ns.PYB
+local L = PYB.L
 local Kit = LibStub("ForeverKit-1")
 
 PYB.CHOICES, PYB.CHOICES_MAX = 3, 10 -- how many bag items the window offers: default, most
@@ -59,45 +60,45 @@ local HOLD = { KEEP = "HOLD_KEEP", USE = "HOLD_USE", REVIEW = "HOLD_MAYBE" }
 
 -- Why an item is not offered: PYB.Eligible's codes and what the log and window say for each.
 PYB.WHY = {
-	UNKNOWN = "unknown item",
-	LOCKED = "locked",
-	NEVER = "never offer",
-	KEPT = "always keep",
-	WAITING = "BagsNasty has not checked it yet",
-	HOLD_KEEP = "BagsNasty says Keep",
-	HOLD_USE = "BagsNasty says Use",
-	HOLD_MAYBE = "BagsNasty says Maybe",
-	QUEST_STARTER = "starts a quest",
-	QUEST_ITEM = "quest item",
-	PROTECTED = "protected kind of item",
-	EPIC = "epic or better",
-	NO_PRICE = "no vendor price",
-	GEAR_OFF = "gear of this quality is off",
-	GEAR_DUNGEON = "gear only in dungeons",
-	GEAR_SET = "equipment set",
-	GEAR_UPGRADE = "gear upgrade",
-	GEAR_LOOK = "look not collected",
-	BLUE = "blue item",
-	JUNK_OFF = "junk is off",
-	GOODS_OFF = "trade goods are off",
-	GOODS = "trade goods",
-	SKILL = "still gives skill points",
-	FOOD_OFF = "consumables are off",
-	FOOD = "consumable",
-	DUMP_OFF = "Sell and Trash items are off",
-	NOT_JUNK = "not junk",
+	UNKNOWN = L["unknown item"],
+	LOCKED = L["locked"],
+	NEVER = L["never offer"],
+	KEPT = L["always keep"],
+	WAITING = L["BagsNasty has not checked it yet"],
+	HOLD_KEEP = L["BagsNasty says Keep"],
+	HOLD_USE = L["BagsNasty says Use"],
+	HOLD_MAYBE = L["BagsNasty says Maybe"],
+	QUEST_STARTER = L["starts a quest"],
+	QUEST_ITEM = L["quest item"],
+	PROTECTED = L["protected kind of item"],
+	EPIC = L["epic or better"],
+	NO_PRICE = L["no vendor price"],
+	GEAR_OFF = L["gear of this quality is off"],
+	GEAR_DUNGEON = L["gear only in dungeons"],
+	GEAR_SET = L["equipment set"],
+	GEAR_UPGRADE = L["gear upgrade"],
+	GEAR_LOOK = L["look not collected"],
+	BLUE = L["blue item"],
+	JUNK_OFF = L["junk is off"],
+	GOODS_OFF = L["trade goods are off"],
+	GOODS = L["trade goods"],
+	SKILL = L["still gives skill points"],
+	FOOD_OFF = L["consumables are off"],
+	FOOD = L["consumable"],
+	DUMP_OFF = L["Sell and Trash items are off"],
+	NOT_JUNK = L["not junk"],
 }
 
 -- What kind of offer an item is: PYB.Eligible's codes. `tier` orders the window (junk before
 -- things still worth having), `label` is the quiet word on the item's row.
 PYB.KIND = {
-	TRASH = { tier = 1, label = "Trash" },
-	JUNK = { tier = 1, label = "Junk" },
-	SELL = { tier = 2, label = "Sell" },
-	GOODS = { tier = 3, label = "Material" },
-	FAIRE = { tier = 3, label = "Faire turn-in" },
-	FOOD = { tier = 3, label = "Consumable" },
-	GEAR = { tier = 3, label = "Gear" },
+	TRASH = { tier = 1, label = L["Trash"] },
+	JUNK = { tier = 1, label = L["Junk"] },
+	SELL = { tier = 2, label = L["Sell"] },
+	GOODS = { tier = 3, label = L["Material"] },
+	FAIRE = { tier = 3, label = L["Faire turn-in"] },
+	FOOD = { tier = 3, label = L["Consumable"] },
+	GEAR = { tier = 3, label = L["Gear"] },
 }
 
 -- -------------------------------------------------------------------- settings
@@ -439,13 +440,18 @@ function PYB.Candidates(loot)
 end
 
 -- Settings that hold items back -> the window's line when nothing can be offered (%d items).
+-- { code, one item, several items }
 local HELD_BY_SETTING = {
-	{ "GEAR_OFF", "%d gear item%s held back by your quality settings." },
-	{ "GEAR_DUNGEON", "%d gear item%s only offered in dungeons." },
-	{ "GOODS_OFF", "%d trade good%s held back: trade goods are off." },
-	{ "FOOD_OFF", "%d consumable%s held back: consumables are off." },
-	{ "JUNK_OFF", "%d junk item%s held back: junk is off." },
-	{ "DUMP_OFF", "%d Sell or Trash item%s held back: that setting is off." },
+	{ "GEAR_OFF", L["%d gear item is held back by your quality settings."],
+		L["%d gear items are held back by your quality settings."] },
+	{ "GEAR_DUNGEON", L["%d gear item is only offered in dungeons."], L["%d gear items are only offered in dungeons."] },
+	{ "GOODS_OFF", L["%d trade good is held back: trade goods are off."],
+		L["%d trade goods are held back: trade goods are off."] },
+	{ "FOOD_OFF", L["%d consumable is held back: consumables are off."],
+		L["%d consumables are held back: consumables are off."] },
+	{ "JUNK_OFF", L["%d junk item is held back: junk is off."], L["%d junk items are held back: junk is off."] },
+	{ "DUMP_OFF", L["%d Sell or Trash item is held back: that setting is off."],
+		L["%d Sell or Trash items are held back: that setting is off."] },
 }
 
 -- When the last PYB.Candidates found items a setting holds back: one line naming the setting
@@ -456,7 +462,7 @@ function PYB.HeldBack()
 	for _, entry in ipairs(HELD_BY_SETTING) do
 		local n = PYB.held and PYB.held[entry[1]] or 0
 		if n > 0 and (not best or n > best) then
-			best, text = n, entry[2]:format(n, n == 1 and " is" or "s are")
+			best, text = n, (n == 1 and entry[2] or entry[3]):format(n)
 		end
 	end
 	return text

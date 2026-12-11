@@ -3,6 +3,7 @@
 
 local _, ns = ...
 local PYB = ns.PYB
+local L = PYB.L
 local Kit = LibStub("ForeverKit-1")
 
 local Number, String = Kit.Number, Kit.String
@@ -45,11 +46,12 @@ function PYB.LootItem(slot)
 	if Kit.Known(isQuestItem) == true then
 		questID = Number(questID)
 		local title = questID and Kit.QuestTitle(questID)
-		loot.priority = "Needed for " .. (title and ("|cffffd100" .. Kit.EscapeText(title) .. "|r") or "a quest")
+		loot.priority = title and L["Needed for %s"]:format("|cffffd100" .. Kit.EscapeText(title) .. "|r")
+			or L["Needed for a quest"]
 	else
 		local upgrade = PYB.UpgradeFor(link)
 		if upgrade then
-			loot.priority = ("|cff40ff40Upgrade: +%d%% %s|r"):format(math.floor(upgrade.percent * 100 + 0.5),
+			loot.priority = ("|cff40ff40" .. L["Upgrade: +%d%% %s"] .. "|r"):format(math.floor(upgrade.percent * 100 + 0.5),
 				Kit.EscapeText(upgrade.scale))
 		end
 	end

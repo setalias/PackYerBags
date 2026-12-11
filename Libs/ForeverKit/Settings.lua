@@ -823,7 +823,7 @@ function Page:ItemList(opts)
 		r.name = Text(r, F.label, C.text)
 		r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
 		r.name:SetWordWrap(false)
-		r.remove = FlatButton(r, "Remove", 76, function()
+		r.remove = FlatButton(r, Kit.L["Remove"], 76, function()
 			local id = r.itemID
 			if id then
 				opts.map()[id] = nil
@@ -840,19 +840,19 @@ function Page:ItemList(opts)
 		rows[i] = r
 		return r
 	end
-	local clearAll = FlatButton(page.content, "Clear all", 110, nil)
+	local clearAll = FlatButton(page.content, Kit.L["Clear all"], 110, nil)
 	clearAll:SetScript("OnClick", function(button)
 		if not button.armed then
 			button.armed = true
-			button.label:SetText("Click again")
+			button.label:SetText(Kit.L["Click again"])
 			C_Timer.After(3, function()
 				button.armed = nil
-				button.label:SetText("Clear all")
+				button.label:SetText(Kit.L["Clear all"])
 			end)
 			return
 		end
 		button.armed = nil
-		button.label:SetText("Clear all")
+		button.label:SetText(Kit.L["Clear all"])
 		wipe(opts.map())
 		opts.changed()
 		page:Refresh()
@@ -1256,7 +1256,7 @@ function Window:PowerButton(nav, def, y)
 		b.Paint()
 		GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
 		GameTooltip:AddLine(def.group .. (def.power.get() and " is on" or " is off"))
-		GameTooltip:AddLine(def.power.get() and "Click to turn it off." or "Click to turn it on.", 1, 1, 1)
+		GameTooltip:AddLine(def.power.get() and Kit.L["Click to turn it off."] or Kit.L["Click to turn it on."], 1, 1, 1)
 		GameTooltip:Show()
 	end)
 	b:SetScript("OnLeave", function()
@@ -1311,7 +1311,7 @@ function Window:CreateFooter()
 	line:SetHeight(1)
 	line:SetPoint("TOPLEFT")
 	line:SetPoint("TOPRIGHT")
-	local last = FlatButton(footer, "Close", 110, function()
+	local last = FlatButton(footer, Kit.L["Close"], 110, function()
 		win:Hide()
 	end)
 	last:SetPoint("RIGHT", -PAD, 0)

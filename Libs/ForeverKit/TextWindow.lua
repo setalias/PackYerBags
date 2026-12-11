@@ -26,7 +26,7 @@ function TextWindow:Build()
 
 	local hint = Kit.Text(panel.body, 10, C.dim)
 	hint:SetPoint("TOPLEFT")
-	hint:SetText("Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes.")
+	hint:SetText(Kit.L["Ctrl+C copies the selected text. Ctrl+A selects all. Escape closes."])
 	frame.hint = hint
 
 	-- The text sits in a darker box, like the settings window's edit boxes.

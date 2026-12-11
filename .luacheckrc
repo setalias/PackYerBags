@@ -22,6 +22,10 @@ globals = {
 
 -- Game API the addon reads.
 read_globals = {
+	"GetLocale",
+	"GOLD_AMOUNT_SYMBOL",
+	"SILVER_AMOUNT_SYMBOL",
+	"COPPER_AMOUNT_SYMBOL",
 	"LibStub",
 	"issecretvalue",
 	"C_TradeSkillUI",
@@ -59,6 +63,10 @@ read_globals = {
 	"GetCoinTextureString",
 	"bit",
 }
+
+-- Translations: one text per line, however long. In the code, a translated text stays one
+-- string too (the translation table is keyed by it): mark such a line "-- luacheck: no max line length".
+files["Locales/**"] = { max_line_length = false }
 
 files["tests/**"] = {
 	globals = { "_G" },

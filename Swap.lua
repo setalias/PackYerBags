@@ -4,7 +4,8 @@
 
 local ADDON, ns = ...
 local PYB = ns.PYB
-local Kit = LibStub("ForeverKit-1")
+local L = PYB.L
+local Kit = LibStub(L["ForeverKit-1"])
 
 local state = PYB.state
 local Window = PYB.Window
@@ -20,20 +21,20 @@ end
 -- What right-click on a choice does, as the menu says it: with BagsNasty the item joins its
 -- Always keep list, otherwise PackYerBags' own never-offer list.
 function PYB.ProtectLabel()
-	return KeepInBagsNasty() and "Always keep this item" or "Never offer this item"
+	return KeepInBagsNasty() and L["Always keep this item"] or L["Never offer this item"]
 end
 
 -- Right-click on a choice: never offer that item again; the next one takes its place. With
 -- BagsNasty it goes on BagsNasty's Always keep list (one list for both), else on PackYerBags'
 -- own never-offer list.
 function PYB.NeverOffer(itemID, name)
-	local label = Kit.EscapeText(name or ("item " .. itemID))
+	local label = Kit.EscapeText(name or L["item %d"]:format(itemID))
 	local keep = KeepInBagsNasty()
 	if keep and pcall(keep, itemID, name) and PYB.AlwaysKept(itemID) then
-		PYB.Log(("%s: %s is now on BagsNasty's Always keep list."):format(PYB.NAME, label))
+		PYB.Log((L["%s: %s is now on BagsNasty's Always keep list."]):format(PYB.NAME, label))
 	else
-		PYB.Never()[itemID] = name or ("item " .. itemID)
-		PYB.Log(("%s: never offering %s again."):format(PYB.NAME, label))
+		PYB.Never()[itemID] = name or L["item %d"]:format(itemID)
+		PYB.Log((L["%s: never offering %s again."]):format(PYB.NAME, label))
 	end
 	PYB.Changed()
 	if Window.IsShown() then
@@ -156,7 +157,7 @@ function PYB.Preview()
 		end
 	end
 	if not best then
-		PYB.Print(("%s: put something in your bags to preview the window."):format(PYB.NAME))
+		PYB.Print((L["%s: put something in your bags to preview the window."]):format(PYB.NAME))
 		return
 	end
 	state.preview = true
@@ -213,14 +214,14 @@ function PYB.Confirm()
 		local now = PYB.LootItem(loot.slot)
 		if not now or now.link ~= loot.link then
 			PYB.Close()
-			Fail("the loot is gone, nothing was deleted.")
+			Fail(L["the loot is gone, nothing was deleted."])
 			return
 		end
 	end
 	local slot = Kit.SlotItem(pick.bag, pick.slot)
 	local guid = PYB.ItemGUID(pick.bag, pick.slot)
 	if not slot or slot.itemID ~= pick.itemID or (slot.count or 1) ~= pick.count or not guid then
-		Fail("your bags changed, have another look.")
+		Fail(L["your bags changed, have another look."])
 		PYB.Refresh()
 		return
 	end
@@ -228,13 +229,13 @@ function PYB.Confirm()
 	local still, why = PYB.Eligible(slot, facts, PYB.Verdict(slot.itemID), nil, pick.bag, pick.slot)
 	if not still then
 		PYB.Refresh()
-		Fail(("%s was not deleted: %s. Have another look."):format(Label(pick), PYB.WHY[why] or "not on offer now"))
+		Fail((L["%s was not deleted: %s. Have another look."]):format(Label(pick), PYB.WHY[why] or L["not on offer now"]))
 		return
 	end
 	local C = C_Item
 	-- restricted-ok: only checks that the function exists.
 	if type(C) ~= "table" or type(C.DeleteItem) ~= "function" then
-		Fail("this game client does not let addons delete items.")
+		Fail(L["this game client does not let addons delete items."])
 		return
 	end
 	state.pending = { guid = guid, pick = pick, loot = loot, started = GetTime() }
@@ -242,13 +243,13 @@ function PYB.Confirm()
 	-- restricted-ok: only ever runs from the Delete & Loot button, the player's own click.
 	local ok, err = pcall(C.DeleteItem, guid)
 	if not ok then
-		Fail("the game refused the delete (" .. tostring(err) .. "). Nothing was deleted.")
+		Fail(L["the game refused the delete (%s). Nothing was deleted."]:format(tostring(err)))
 		return
 	end
 	Window.Busy()
 	C_Timer.After(PYB.WAIT, function()
 		if state.pending and state.pending.guid == guid then
-			Fail(("the game did not delete %s. Nothing was deleted."):format(Label(pick)))
+			Fail((L["the game did not delete %s. Nothing was deleted."]):format(Label(pick)))
 			if Window.IsShown() then
 				PYB.Refresh()
 			end
@@ -275,7 +276,7 @@ function PYB.OnBagsChanged()
 	end
 	state.pending = nil
 	if p.loot.makeRoom then
-		PYB.Log(("%s: deleted %s (%s). One slot free: try again."):format(PYB.NAME, Label(p.pick),
+		PYB.Log((L["%s: deleted %s (%s). One slot free: try again."]):format(PYB.NAME, Label(p.pick),
 			Kit.MoneyText(p.pick.value)))
 		PYB.Close()
 		return
@@ -284,10 +285,10 @@ function PYB.OnBagsChanged()
 	if stillThere and stillThere.link == p.loot.link then
 		PYB.chain = p.loot.slot -- once it is in the bags, the next item on the corpse is tried
 		LootSlot(p.loot.slot)
-		PYB.Log(("%s: deleted %s (%s), looting %s (%s)."):format(PYB.NAME, Label(p.pick),
+		PYB.Log((L["%s: deleted %s (%s), looting %s (%s)."]):format(PYB.NAME, Label(p.pick),
 			Kit.MoneyText(p.pick.value), Label(p.loot), Kit.MoneyText(p.loot.value)))
 	else
-		PYB.Log(("%s: deleted %s, but the loot window closed before %s could be looted."):format(
+		PYB.Log((L["%s: deleted %s, but the loot window closed before %s could be looted."]):format(
 			PYB.NAME, Label(p.pick), Label(p.loot)))
 	end
 	PYB.Close()
@@ -341,12 +342,12 @@ function PYB.Setup()
 	end
 	PYB.On("ADDON_ACTION_BLOCKED", function(_, addon, what)
 		if addon == ADDON and state.pending then
-			Fail(("the game blocked the delete (%s). Nothing was deleted."):format(tostring(what)))
+			Fail((L["the game blocked the delete (%s). Nothing was deleted."]):format(tostring(what)))
 		end
 	end)
 	PYB.On("ADDON_ACTION_FORBIDDEN", function(_, addon, what)
 		if addon == ADDON and state.pending then
-			Fail(("the game blocked the delete (%s). Nothing was deleted."):format(tostring(what)))
+			Fail((L["the game blocked the delete (%s). Nothing was deleted."]):format(tostring(what)))
 		end
 	end)
 end

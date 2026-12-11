@@ -4,6 +4,7 @@
 
 local _, ns = ...
 local PYB = ns.PYB
+local L = PYB.L
 local Kit = LibStub("ForeverKit-1")
 
 -- -------------------------------------------------------------------- windows
@@ -49,8 +50,8 @@ local textWindow
 function PYB.ShowLog()
 	textWindow = textWindow or Kit.NewTextWindow("PackYerBagsTextWindow")
 	local log = PYB.db and PYB.db.log or {}
-	local text = #log > 0 and table.concat(log, "\n") or "Nothing logged yet."
-	textWindow:Show(("PackYerBags: Log (%d of %d lines)"):format(#log, Kit.LOG_MAX), text)
+	local text = #log > 0 and table.concat(log, "\n") or L["Nothing logged yet."]
+	textWindow:Show((L["PackYerBags: Log (%d of %d lines)"]):format(#log, Kit.LOG_MAX), text)
 end
 
 -- -------------------------------------------------------------------- minimap and compartment
@@ -58,11 +59,11 @@ end
 -- The minimap and AddOn Compartment tooltip.
 local function FillTooltip(tooltip)
 	tooltip:AddLine("PackYerBags")
-	tooltip:AddLine(PYB.Enabled() and "Swaps on: offered when your bags are full." or "Swaps off.", 1, 1, 1, true)
+	tooltip:AddLine(PYB.Enabled() and L["Swaps on: offered when your bags are full."] or L["Swaps off."], 1, 1, 1, true)
 	tooltip:AddLine(" ")
 	local swapped = PYB.db and PYB.db.minimapSwap
-	tooltip:AddLine("Left-click: " .. (swapped and "preview the swap window" or "settings"), 0.7, 0.7, 0.7)
-	tooltip:AddLine("Right-click: " .. (swapped and "settings" or "preview the swap window"), 0.7, 0.7, 0.7)
+	tooltip:AddLine(swapped and L["Left-click: preview the swap window"] or L["Left-click: settings"], 0.7, 0.7, 0.7)
+	tooltip:AddLine(swapped and L["Right-click: settings"] or L["Right-click: preview the swap window"], 0.7, 0.7, 0.7)
 end
 PYB.FillTooltip = FillTooltip
 
@@ -121,7 +122,7 @@ if PYB.standalone then
 	-- Key Bindings > AddOns > PackYerBags (Bindings.xml). A key press counts as the player's own
 	-- action, like the button.
 	BINDING_HEADER_PACKYERBAGS = "PackYerBags"
-	BINDING_NAME_PACKYERBAGS_CONFIRM = "Delete & Loot"
+	BINDING_NAME_PACKYERBAGS_CONFIRM = L["Delete & Loot"]
 
 	-- The key binding: press Delete & Loot.
 	function PackYerBags_Confirm()
@@ -150,11 +151,11 @@ function PYB.CreateAddOnsPage()
 	title:SetText("PackYerBags")
 	local info = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 	info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-	info:SetText("Settings have their own window. Also on the minimap button and /pyb.")
+	info:SetText(L["Settings have their own window. Also on the minimap button and /pyb."])
 	local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 	open:SetSize(160, 26)
 	open:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -14)
-	open:SetText("Open settings")
+	open:SetText(L["Open settings"])
 	-- Closing the game's settings from addon code is blocked, so the window opens on top of it.
 	open:SetScript("OnClick", function()
 		PYB.OpenSettings()
@@ -171,16 +172,16 @@ local function Toggle(arg)
 	if arg == "on" or arg == "off" then
 		PYB.SetEnabled(arg == "on")
 	end
-	PYB.Print(("swaps are %s. /pyb on|off changes it."):format(PYB.Enabled() and "on" or "off"))
+	PYB.Print(PYB.Enabled() and L["swaps are on. /pyb on|off changes it."] or L["swaps are off. /pyb on|off changes it."])
 end
 
 -- /pyb help: every command in chat.
 local function Help()
-	PYB.Print("/pyb - settings")
-	PYB.Print("/pyb on|off - offer a swap when your bags are full, or not")
-	PYB.Print("/pyb preview - the swap window with what's in your bags (nothing is deleted)")
-	PYB.Print("/pyb log - swaps and errors")
-	PYB.Print("/pyb minimap - show or hide the minimap button")
+	PYB.Print(L["/pyb - settings"])
+	PYB.Print(L["/pyb on|off - offer a swap when your bags are full, or not"])
+	PYB.Print(L["/pyb preview - the swap window with what's in your bags (nothing is deleted)"])
+	PYB.Print(L["/pyb log - swaps and errors"])
+	PYB.Print(L["/pyb minimap - show or hide the minimap button"])
 end
 
 PYB.COMMANDS = {
@@ -198,13 +199,13 @@ PYB.COMMANDS = {
 	log = PYB.ShowLog,
 	minimap = function()
 		if PYB.Hosted() then
-			PYB.Print("BagsNasty's minimap button opens PackYerBags.")
+			PYB.Print(L["BagsNasty's minimap button opens PackYerBags."])
 			return
 		end
 		PYB.db.minimapHide = not PYB.db.minimapHide
 		PYB.UpdateMinimap()
 		PYB.Changed()
-		PYB.Print(PYB.db.minimapHide and "minimap button hidden. /pyb minimap shows it." or "minimap button shown.")
+		PYB.Print(PYB.db.minimapHide and L["minimap button hidden. /pyb minimap shows it."] or L["minimap button shown."])
 	end,
 	help = Help,
 }

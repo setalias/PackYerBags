@@ -4,6 +4,7 @@
 
 local _, ns = ...
 local PYB = ns.PYB
+local L = PYB.L
 local Kit = LibStub("ForeverKit-1")
 
 local C = Kit.COLORS
@@ -30,14 +31,14 @@ PYB.Money = Money
 local function Worth(item)
 	local text = Money(item.value)
 	if (item.count or 1) > 1 then
-		text = text .. " (" .. Money(math.floor(item.value / item.count + 0.5)) .. " each)"
+		text = L["%s (%s each)"]:format(text, Money(math.floor(item.value / item.count + 0.5)))
 	end
 	return text
 end
 
 -- An item's link (or escaped name), with " x5" for a stack.
 local function Label(item)
-	local text = item.link or Kit.EscapeText(item.name or ("item " .. item.itemID))
+	local text = item.link or Kit.EscapeText(item.name or L["item %d"]:format(item.itemID))
 	if (item.count or 1) > 1 then
 		text = text .. " x" .. item.count
 	end
@@ -131,7 +132,7 @@ local function ChoiceMenu(row)
 		return
 	end
 	local opened = Kit.ContextMenu(row, function(_, root)
-		root:CreateTitle(c.name or ("item " .. c.itemID))
+		root:CreateTitle(c.name or L["item %d"]:format(c.itemID))
 		root:CreateButton(PYB.ProtectLabel(), function()
 			PYB.NeverOffer(c.itemID, c.name)
 		end)
@@ -256,7 +257,7 @@ local function ChoiceRow(i)
 		if c then
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetBagItem(c.bag, c.slot)
-			GameTooltip:AddLine("Right-click: " .. PYB.ProtectLabel():lower(), 0.6, 0.6, 0.6)
+			GameTooltip:AddLine(L["Right-click: %s"]:format(PYB.ProtectLabel():lower()), 0.6, 0.6, 0.6)
 			GameTooltip:Show()
 		end
 	end)
@@ -330,12 +331,12 @@ local function ShowSwap(pick, loot, room)
 	swap.out.value:SetText(Money(pick.value))
 	swap.out.ShowItem = function()
 		GameTooltip:SetBagItem(pick.bag, pick.slot)
-		GameTooltip:AddLine("Deleted", RED[1], RED[2], RED[3])
+		GameTooltip:AddLine(L["Deleted"], RED[1], RED[2], RED[3])
 	end
 	local gain = swap["in"]
 	if room then
 		gain.icon:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
-		gain.value:SetText("Free slot")
+		gain.value:SetText(L["Free slot"])
 		gain.ShowItem = nil
 	else
 		gain.icon:SetTexture(loot.icon or QUESTION)
@@ -437,13 +438,13 @@ local function BuildFrame()
 	local empty = Kit.Text(frame, 12, C.text)
 	empty:SetPoint("TOPLEFT", PAD + 4, -ROWS_TOP - 6)
 	empty:SetWidth(ROW_W - 8)
-	empty:SetText("Nothing in your bags is eligible for swapping.")
+	empty:SetText(L["Nothing in your bags is eligible for swapping."])
 	frame.empty = empty
 	local emptyWhy = Kit.Text(frame, 10, C.dim)
 	emptyWhy:SetPoint("TOPLEFT", empty, "BOTTOMLEFT", 0, -6)
 	emptyWhy:SetWidth(ROW_W - 8)
 	frame.emptyWhy = emptyWhy
-	frame.emptyOpen = Kit.FlatButton(frame, "What can be offered", 150, function()
+	frame.emptyOpen = Kit.FlatButton(frame, L["What can be offered"], 150, function()
 		PYB.OpenSettings("offer")
 	end)
 	frame.emptyOpen:SetHeight(22)
@@ -465,13 +466,13 @@ local function BuildFrame()
 	frame.note = note
 	frame.swap = SwapLine(frame)
 
-	frame.ok = Kit.FlatButton(frame, "Delete & Loot", 120, function()
+	frame.ok = Kit.FlatButton(frame, L["Delete & Loot"], 120, function()
 		PYB.Confirm()
 	end)
 	frame.ok:SetHeight(24)
 	frame.ok:SetPoint("BOTTOM", 0, PAD)
 	frame.ok.label:SetTextColor(1, 0.55, 0.5) -- it deletes: a soft red, not the plain button text
-	local cancel = Kit.FlatButton(frame, "Cancel", 64, function()
+	local cancel = Kit.FlatButton(frame, L["Cancel"], 64, function()
 		PYB.Cancel()
 	end)
 	cancel:SetHeight(24)
@@ -491,9 +492,9 @@ end
 -- corpse holds several items.
 local function RenderLoot(loot, room)
 	frame.lootButton.icon.Set(loot.icon, not room and loot.quality or nil)
-	frame.lootName:SetText(room and "No room in your bags" or Label(loot))
+	frame.lootName:SetText(room and L["No room in your bags"] or Label(loot))
 	frame.lootValue:SetText(room and "" or Worth(loot))
-	frame.lootWhy:SetText(room and "A quest reward, mail or purchase did not fit." or loot.priority or "")
+	frame.lootWhy:SetText(room and L["A quest reward, mail or purchase did not fit."] or loot.priority or "")
 	local slots, at = {}, 1
 	if not room and loot.slot and not state.preview then
 		slots = PYB.LootSlots()
@@ -504,7 +505,7 @@ local function RenderLoot(loot, room)
 		end
 	end
 	local several = #slots > 1
-	frame.lootAt:SetText(several and ("%d of %d"):format(at, #slots) or "")
+	frame.lootAt:SetText(several and (L["%d of %d"]):format(at, #slots) or "")
 	frame.lootPrev:SetShown(several)
 	frame.lootNext:SetShown(several)
 end
@@ -518,9 +519,9 @@ local function RenderEmpty(n)
 		return
 	end
 	local waiting = PYB.waiting
-	frame.empty:SetText(waiting and (PYB.BagsNastyJudges() and "BagsNasty is still checking your bags. One moment."
-		or "Still checking your bags. One moment.")
-		or "Nothing in your bags is eligible for swapping.")
+	frame.empty:SetText(waiting and (PYB.BagsNastyJudges() and L["BagsNasty is still checking your bags. One moment."]
+		or L["Still checking your bags. One moment."])
+		or L["Nothing in your bags is eligible for swapping."])
 	frame.empty:Show()
 	local why = not waiting and PYB.HeldBack() or nil
 	frame.emptyWhy:SetText(why or "")
@@ -532,7 +533,7 @@ Render = function()
 	local loot = state.loot
 	frame:SetHeight(HEIGHT + (PYB.ChoiceCount() - 3) * (ROW_H + 2))
 	local room = loot.makeRoom
-	frame.ok.label:SetText(room and "Delete" or "Delete & Loot")
+	frame.ok.label:SetText(room and L["Delete"] or L["Delete & Loot"])
 	RenderLoot(loot, room)
 	local anyCheaper = false
 	for i, c in ipairs(state.choices) do
@@ -555,9 +556,9 @@ Render = function()
 	local n = #state.choices
 	RenderEmpty(n)
 	frame.warn:SetTextColor(RED[1], RED[2], RED[3])
-	frame.warn:SetText(n > 0 and not anyCheaper and "All worth more than the loot. Pick one only if you mean it." or "")
+	frame.warn:SetText(n > 0 and not anyCheaper and L["All worth more than the loot. Pick one only if you mean it."] or "")
 	local pick = state.selected and state.choices[state.selected]
-	frame.note:SetText(not pick and n > 0 and "Click an item to pick it." or "")
+	frame.note:SetText(not pick and n > 0 and L["Click an item to pick it."] or "")
 	if pick then
 		ShowSwap(pick, loot, room)
 	else
@@ -565,7 +566,7 @@ Render = function()
 	end
 	if state.preview then
 		frame.warn:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
-		frame.warn:SetText("Preview: nothing is deleted. Close it with Cancel.")
+		frame.warn:SetText(L["Preview: nothing is deleted. Close it with Cancel."])
 	end
 	SetOn(frame.ok, pick ~= nil and not state.preview and not state.pending)
 end
