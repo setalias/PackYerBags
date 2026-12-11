@@ -54,6 +54,7 @@ local Data = ns.HandData
 Engine.RETIRED = Data.RETIRED
 Engine.HAND = Data.HAND
 Engine.PROTECTED = Data.PROTECTED
+Engine.KEPT_FOR = Data.KEPT_FOR
 Engine.SEASONAL_QUESTS = Data.SEASONAL_QUESTS
 local EVENT_SORTS = Data.EVENT_SORTS
 

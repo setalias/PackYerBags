@@ -228,8 +228,6 @@ Data.HAND = {
 	-- Zul'Gurub, Gahz'ranka: Zulian Mudskunks make a Mudskunk Lure, fished at the Muddy Churning Waters.
 	[19974] = { "KEEP", "Summons Gahz'ranka in Zul'Gurub." }, -- Mudskunk Lure
 	[19975] = { "KEEP", "Makes a Mudskunk Lure, which summons Gahz'ranka." }, -- Zulian Mudskunk
-	-- Gear worth holding on to for what its Use does (players' advice, not a quest).
-	[19141] = { "KEEP", "Removes bleeds. Worth holding on to." }, -- Luffa
 	-- Checked one by one (2026-12-06, warcraft.wiki.gg).
 	[23008] = { "DISCARD", "Scourge Invasion letter. No quest uses it." }, -- Sealed Research Report
 	[23010] = { "DISCARD", "Scourge Invasion letter. No quest uses it." }, -- Sealed Research Report
@@ -326,7 +324,65 @@ Data.PROTECTED = {
 	[12846] = "Argent Dawn Commission",
 	[11511] = "Cenarion Beacon",
 	[6948] = "Hearthstone",
+	[12382] = "Key to the City", -- Stratholme
+	[7146] = "The Scarlet Key", -- Scarlet Monastery
+	[7733] = "Staff of Prehistoria", -- Uldaman's map room
+	[277507] = "Dalaran Sewer Key",
 }
+
+-- One-of-a-kind things, kept whatever the quest data says, each with one short line saying why
+-- (never what the item's own tooltip already says). Not gear upgrades: only things with a use
+-- nothing else has, that cannot be bought or made again. Checked against QuestieDB's Forever
+-- item names and quest rewards (2026-12-11); the reasons are players' common knowledge.
+local REWARD = "A one-time quest reward. You can't get another."
+local RARE = "A rare drop with a use nothing else has."
+local PVP = "Your PvP trinket."
+local AV = "Earned in Alterac Valley. Each rank builds on the last."
+local FISHING = "A fishing prize you can't buy."
+local SKINNING = "Raises your skinning skill. A rare drop."
+Data.KEPT_FOR = {
+	[19141] = "Removes bleeds. Worth holding on to.", -- Luffa
+	[11122] = REWARD, -- Carrot on a Stick
+	[2820] = REWARD, -- Nifty Stopwatch
+	[4984] = REWARD, -- Skull of Impending Doom
+	[11905] = REWARD, -- Linken's Boomerang
+	[14022] = REWARD, -- Barov Peasant Caller (Alliance)
+	[14023] = REWARD, -- Barov Peasant Caller (Horde)
+	[13209] = REWARD, -- Seal of the Dawn
+	[19812] = REWARD, -- Rune of the Dawn
+	[22057] = REWARD, -- Brazier of Invocation
+	[1404] = RARE, -- Tidal Charm
+	[7734] = RARE, -- Six Demon Bag
+	[13379] = RARE, -- Piccolo of the Flaming Fire
+	[1973] = RARE, -- Orb of Deception
+	[16768] = RARE, -- Furbolg Medicine Pouch
+	[9452] = RARE, -- Hydrocane
+	[19979] = FISHING, -- Hook of the Master Angler
+	[19970] = FISHING, -- Arcanite Fishing Pole
+	[19972] = FISHING, -- Lucky Fishing Hat
+	[19022] = REWARD, -- Nat Pagle's Extreme Angler FC-5000
+	[12709] = SKINNING, -- Finkle's Skinner
+	[19901] = SKINNING, -- Zulian Slicer
+	[9149] = "Alchemists need it to transmute.", -- Philosopher's Stone
+	[15846] = "Leatherworkers need it to refine Deeprock Salt.", -- Salt Shaker
+	[16207] = "Enchanters need it to enchant.", -- Runed Arcanite Rod
+	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
+	[5462] = "A one-of-a-kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
+	[274444] = PVP, -- Greater Insignia of the Horde
+	[274445] = PVP, -- Greater Insignia of the Alliance
+}
+-- Insignia of the Horde and of the Alliance, one per class.
+for _, itemID in ipairs({ 18834, 18845, 18846, 18849, 18850, 18851, 18852, 18853,
+	18854, 18856, 18857, 18858, 18859, 18862, 18863, 18864 }) do
+	Data.KEPT_FOR[itemID] = PVP
+end
+-- Frostwolf and Stormpike Insignia, ranks 1 to 6.
+for _, itemID in ipairs({ 17690, 17905, 17906, 17907, 17908, 17909, 17691, 17900, 17901, 17902, 17903, 17904 }) do
+	Data.KEPT_FOR[itemID] = AV
+end
+for itemID in pairs(Data.KEPT_FOR) do
+	Data.PROTECTED[itemID] = Data.PROTECTED[itemID] or true
+end
 
 -- QuestSort ids (negative zoneOrSort) of holidays and recurring events: the event's name where
 -- the tooltip can say it, true otherwise.
