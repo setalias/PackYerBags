@@ -149,6 +149,19 @@ end
 
 -- -------------------------------------------------------------------- quest state
 
+-- The quest a repeatable quest is a step of (QuestieDB's parentQuest), or nil: when it has none,
+-- when QuestieDB does not know the parent, or when the parent itself repeats.
+function Engine.StepOf(q, ctx)
+	if not Nonzero(q.parentQuest) then
+		return nil
+	end
+	local parent = ctx.Quest(q.parentQuest)
+	if not parent or not parent.inDB or HasBit(parent.specialFlags, SPECIAL_REPEATABLE) then
+		return nil
+	end
+	return parent
+end
+
 -- The state of one quest for this character (see the list at the top of the file).
 -- Returns state, why, race: why is set for NOT_FOR_YOU ("Alliance", "Horde", "race", "class",
 -- "raceclass") and CLOSED ("exclusive", "breadcrumb", "expired", "maxlevel", "prereq"); race is the
@@ -193,6 +206,15 @@ function Engine.QuestState(questID, ctx, settings, depth, seen)
 	end
 	if q.clientRepeatable or HasBit(q.specialFlags, SPECIAL_REPEATABLE) or HasBit(q.questFlags, FLAG_DAILY)
 		or HasBit(q.questFlags, FLAG_WEEKLY) or HasBit(q.questFlags, FLAG_MONTHLY) then
+		-- A step of another quest (hand Unbagwa a Gorilla Fang to call Mokk, for Stranglethorn
+		-- Fever): it repeats only until that quest is done, then it is over like any other.
+		local parent = Engine.StepOf(q, ctx)
+		if parent then
+			if parent.completed then
+				return "COMPLETED"
+			end
+			return "REPEATABLE", "step"
+		end
 		return "REPEATABLE"
 	end
 	if q.completed then
@@ -648,6 +670,11 @@ local function CollectQuests(result, links, ctx, settings)
 			reputationReward = q.reputationReward,
 			classQuest = Nonzero(q.requiredClasses),
 		}
+		if why == "step" then
+			local parent = Engine.StepOf(q, ctx)
+			result.quests[#result.quests].stepOf = parent
+				and { questID = q.parentQuest, name = parent.name, questLevel = Level(parent.questLevel) } or nil
+		end
 		has[state] = true
 		if state == "OPEN" and role == "starts" then
 			starts = true
