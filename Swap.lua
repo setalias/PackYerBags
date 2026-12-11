@@ -5,7 +5,7 @@
 local ADDON, ns = ...
 local PYB = ns.PYB
 local L = PYB.L
-local Kit = LibStub(L["ForeverKit-1"])
+local Kit = LibStub("ForeverKit-1")
 
 local state = PYB.state
 local Window = PYB.Window
