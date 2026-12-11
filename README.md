@@ -4,6 +4,8 @@ Bags full and something good on the corpse? PackYerBags pops up with the loot an
 
 Built for WoW: Forever.
 
+Languages: English, Deutsch, Français, Español.
+
 ## Features
 
 * **Swap in one click.** Loot on top, your junk below, each with its value.
