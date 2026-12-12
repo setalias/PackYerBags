@@ -373,8 +373,13 @@ local PEACEBLOOM = { name = "Peacebloom", quality = 1, sellPrice = 5, classID = 
 local LINEN7 = { name = "Linen Cloth", quality = 1, sellPrice = 13, classID = 7 }
 
 -- Bags full, a loot window open with `loot` in slot 1, and the game saying inventory is full.
+-- These tests count on three items offered (the default is 7).
 local function FullBags(state, lootItemID, lootItem)
 	state.items[lootItemID] = lootItem
+	state.savedDB = state.savedDB or { version = 1 }
+	if state.savedDB.choices == nil then
+		state.savedDB.choices, state.savedDB.choices7 = 3, true
+	end
 	state.loot = { { itemID = lootItemID, count = 1 } }
 	local ns = Mock.Login(state)
 	Mock.Fire("LOOT_OPENED")
@@ -1436,10 +1441,26 @@ local function Sized(page, view)
 end
 
 
+test("items offered: default 7, and a saved 3 (the old default) moves to 7 once", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	eq(ns.PYB.db.choices, 7, "new players get 7")
+	local state = Mock.DefaultState()
+	state.savedDB = { version = 1, choices = 3 }
+	ns = Mock.Login(state)
+	eq(ns.PYB.db.choices, 7, "old default moved")
+	ns.PYB.db.choices = 3
+	state.savedDB = ns.PYB.db
+	ns = Mock.Login(state)
+	eq(ns.PYB.db.choices, 3, "a 3 picked after the move stays")
+	state = Mock.DefaultState()
+	state.savedDB = { version = 1, choices = 5 }
+	eq(Mock.Login(state).PYB.db.choices, 5, "other picks stay")
+end)
+
 test("reset page: only what the page shows goes back to default, and Undo brings it back", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	local db = ns.PYB.db
-	db.choices, db.scale, db.lootMove = 7, 1.3, false -- on the swap page
+	db.choices, db.scale, db.lootMove = 4, 1.3, false -- on the swap page
 	db.gear2, db.minimapSwap = true, true -- on other pages
 	ns.PYB.OpenSettings("swap")
 	local S = ns.PYB.settings
@@ -1447,7 +1468,7 @@ test("reset page: only what the page shows goes back to default, and Undo brings
 	ok(b and b.shown ~= false, "a Reset page button in the footer")
 	eq(b.label.text, "Reset page")
 	b.scripts.OnClick(b)
-	eq(db.choices, 3)
+	eq(db.choices, 7)
 	eq(db.scale, 1)
 	eq(db.lootMove, true)
 	eq(db.gear2, true, "another page's setting stays")
@@ -1455,7 +1476,7 @@ test("reset page: only what the page shows goes back to default, and Undo brings
 	eq(b.label.text, "Undo")
 	eq(S.resetSaid.text, "3 settings are back to their defaults.")
 	b.scripts.OnClick(b)
-	eq(db.choices, 7, "undo")
+	eq(db.choices, 4, "undo")
 	eq(db.scale, 1.3)
 	eq(db.lootMove, false)
 	eq(b.label.text, "Reset page")
@@ -1465,7 +1486,7 @@ test("reset page: only what the page shows goes back to default, and Undo brings
 	S:Select("offer")
 	eq(b.label.text, "Reset page")
 	eq(S.resetSaid.text, "")
-	eq(db.choices, 3)
+	eq(db.choices, 7)
 	b.scripts.OnClick(b)
 	eq(db.gear2, false, "the offer page's own setting")
 	eq(S.resetSaid.text, "1 setting is back to its default.")

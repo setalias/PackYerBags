@@ -45,7 +45,7 @@ PYB.DEFAULTS = {
 	dumpRare = false, -- also blue (non-gear) items BagsNasty says to Sell or Trash
 	dumpFaire = false, -- also Darkmoon Faire turn-ins (paws, tails, crafted ticket goods)
 	scale = 1, -- swap window size (0.5 to 1.5)
-	choices = 3, -- how many bag items the window offers (1 to 10)
+	choices = 7, -- how many bag items the window offers (1 to 10)
 	upgrades = true, -- mark Pawn gear upgrades (scales in pawn1 / pawn2)
 	minimapHide = false,
 	minimapSwap = false, -- true: left-click the preview, right-click settings
@@ -129,6 +129,13 @@ local function Prepare(db)
 	end
 	if type(db.never) ~= "table" then
 		db.never = {}
+	end
+	-- The default went from 3 to 7 items offered: a saved 3 was the old default, so it moves once.
+	if not db.choices7 then
+		if db.choices == 3 then
+			db.choices = 7
+		end
+		db.choices7 = true
 	end
 	return db
 end
