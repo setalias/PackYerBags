@@ -304,6 +304,9 @@ end
 -- [itemID] = { questID, role }: links QuestieDB misses, each checked by hand.
 QuestData.HAND_LINKS = {
 	[13536] = { 5321, "use" }, -- Horn of Awakening (Kerlonian's Chest): The Sleeper Has Awakened
+	-- Severed Legashi Horn: handed to Ekkal (Azshara) for the repeatable "Legashi Horns". QuestieDB
+	-- lists that quest with no objectives; the item's own text names the Blackmaw furbolgs.
+	[235256] = { 86747, "objective" },
 }
 
 function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
