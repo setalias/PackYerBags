@@ -367,6 +367,10 @@ function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
 	local hand = #out == 0 and QuestData.HAND_LINKS[itemID]
 	if hand then
 		Add(hand[1], hand[2])
+		-- Marked, so the engine keeps the link when the game files the item as a trade good.
+		if out[1] then
+			out[1].hand = true
+		end
 	end
 	-- Season of Discovery mission papers: "Nightmare Incursions: Duskwood Mission IV" starts the quest
 	-- "Duskwood Mission IV: Ogre Intelligence"; "Deputization Authorization: ..." shares it.

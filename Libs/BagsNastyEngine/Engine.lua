@@ -641,7 +641,8 @@ local function QuestLinks(item, ctx, logged)
 	local kept = {}
 	for _, link in ipairs(links) do
 		local q = ctx.Quest(link[1])
-		if q.active or (q.inDB and Engine.EventOf(link[1], q) == "Darkmoon Faire") then
+		-- link.hand: checked by hand (QuestData.HAND_LINKS), so the quest really takes this item.
+		if q.active or link.hand or (q.inDB and Engine.EventOf(link[1], q) == "Darkmoon Faire") then
 			kept[#kept + 1] = link
 		end
 	end
