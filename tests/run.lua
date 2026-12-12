@@ -654,8 +654,9 @@ test("PackYerBags: herb bags only help herbs", function()
 	eq(ChoiceIDs(ns), "804,820", "an herb can go in either bag (junk first)")
 end)
 
-test("Junk first: Trash and grey, then Sell, then things worth having; the pick loses no money", function()
+test("Junk first: Trash and grey, then Sell and things worth having together, cheapest first; the pick loses no money", function()
 	local state = Mock.DefaultState()
+	state.savedDB = { version = 1, choices = 4, choices7 = true }
 	Mock.Put(state, 0, 1, 813, 1, LINEN7) -- white cloth, 13c
 	Mock.Put(state, 0, 2, 801, 1, HIDE) -- grey, 90c
 	Mock.Put(state, 0, 3, 850, 1, { name = "Dull Scale", quality = 1, sellPrice = 60, classID = 15 }) -- Sell
@@ -663,18 +664,30 @@ test("Junk first: Trash and grey, then Sell, then things worth having; the pick 
 	state.bagsNastyAPI = { Verdict = function(id) return id == 850 and { action = "VENDOR" } or nil end,
 		Judged = function() return true end }
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "804,801,850", "greys by value, then the Sell item; the cloth waits")
+	eq(ChoiceIDs(ns), "804,801,813,850", "greys by value, then the 13c cloth before the 60c Sell item")
 	eq(ns.PYB.state.choices[1].kind, "JUNK")
-	eq(ns.PYB.state.choices[3].kind, "SELL")
+	eq(ns.PYB.state.choices[3].kind, "GOODS")
+	eq(ns.PYB.state.choices[4].kind, "SELL")
 	eq(ns.PYB.state.selected, 1, "cheapest junk picked")
-	-- Loot worth 15c: no junk is cheaper, but the cloth is. It takes the last place and the pick.
+	-- Loot worth 15c: no junk is cheaper, but the cloth is, and it is the pick.
 	ns.PYB.Close()
 	state.items[903] = { name = "Bent Spoon", quality = 0, sellPrice = 15, classID = 15 }
 	state.loot = { { itemID = 903, count = 1 } }
 	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
-	eq(ChoiceIDs(ns), "804,801,813", "a swap that loses nothing is never hidden")
+	eq(ChoiceIDs(ns), "804,801,813,850", "a swap that loses nothing is never hidden")
 	eq(ns.PYB.state.selected, 3, "and it is the pick")
 	eq(_G.PackYerBagsFrame.warn.text, "", "no warning: one choice is cheaper")
+end)
+
+test("A cheaper item past the shown rows takes the last place, so a swap that loses nothing shows", function()
+	local state = Mock.DefaultState()
+	state.savedDB = { version = 1, choices = 2, choices7 = true }
+	Mock.Put(state, 0, 1, 813, 1, LINEN7) -- white cloth, 13c
+	Mock.Put(state, 0, 2, 801, 1, HIDE) -- grey, 90c
+	Mock.Put(state, 0, 3, 804, 1, CLAW) -- grey, 20c
+	local ns = FullBags(state, 903, { name = "Bent Spoon", quality = 0, sellPrice = 15, classID = 15 })
+	eq(ChoiceIDs(ns), "804,813", "the cloth replaces the 90c hide")
+	eq(ns.PYB.state.selected, 2, "and it is the pick")
 end)
 
 test("PackYerBags: when everything is worth more, the window says so and picks nothing", function()
@@ -1115,8 +1128,8 @@ test("Delete & Loot re-checks BagsNasty's verdict at the click: an item it keeps
 	local api = FakeBagsNasty({ [850] = "VENDOR" })
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "804,850", "offered while BagsNasty says Sell (after the grey junk)")
-	ns.PYB.state.selected = 2 -- the player picks the scale
+	eq(ChoiceIDs(ns), "850,804", "offered while BagsNasty says Sell (a grey, so with the junk, cheapest first)")
+	ns.PYB.state.selected = 1 -- the player picks the scale
 	api.verdicts[850] = "KEEP" -- a quest now asks for it; the window has not been redone yet
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 0, "nothing deleted")
@@ -1188,7 +1201,7 @@ test("The open window is redone when BagsNasty says it has new verdicts (BagsNas
 	local api = FakeBagsNasty({ [850] = "VENDOR" }, { [850] = true, [804] = true })
 	state.bagsNastyAPI = api
 	local ns = FullBags(state, 900, BILL)
-	eq(ChoiceIDs(ns), "804,850")
+	eq(ChoiceIDs(ns), "850,804")
 	api.verdicts[850] = "REVIEW"
 	ns.PYB.OnVerdictsChanged() -- BagsNasty calls this after each scan
 	eq(ChoiceIDs(ns), "804", "the Maybe item is gone from the window")

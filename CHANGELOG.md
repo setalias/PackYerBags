@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Swap order: after Trash and grey junk, Sell items, materials, consumables and gear are offered together, cheapest first. A 25c Cave Moss or Truffle now comes before Sell scrap worth far more.
+
 ## 1.3.1
 
 ### Changed
