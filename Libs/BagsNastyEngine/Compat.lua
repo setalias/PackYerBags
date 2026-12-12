@@ -432,6 +432,60 @@ function Compat.QuestRepeatable(questID)
 	return Ask(Fn("C_QuestLog", "IsRepeatableQuest"), questID) == true
 end
 
+-- What the client says a quest in the log pays: { items = { name, ... }, money = copper, xp = n },
+-- or nil when the quest is not in the log or the client has none of the quest log reward calls.
+-- Items are the fixed rewards first, then the ones to choose from. A name the client has not
+-- loaded yet is left out (the next hover has it).
+function Compat.QuestRewards(questID)
+	if not Compat.QuestActive(questID) then
+		return nil
+	end
+	local numFixed, fixed = Global("GetNumQuestLogRewards"), Global("GetQuestLogRewardInfo")
+	local numChoice, choice = Global("GetNumQuestLogChoices"), Global("GetQuestLogChoiceInfo")
+	local money, xp = Global("GetQuestLogRewardMoney"), Global("GetQuestLogRewardXP")
+	if not (fixed or choice or money or xp) then
+		return nil
+	end
+	local out = { items = {}, money = Number(Ask(money, questID)) or 0, xp = Number(Ask(xp, questID)) or 0 }
+	local seen = {}
+	local function Names(count, info)
+		if not info then
+			return
+		end
+		for i = 1, math.min(count or 0, 10) do
+			local name = String(Ask(info, i, questID))
+			if name and name ~= "" and not seen[name] then
+				seen[name] = true
+				out.items[#out.items + 1] = name
+			end
+		end
+	end
+	Names(Number(Ask(numFixed, questID)), fixed)
+	Names(Number(Ask(numChoice, questID)), choice)
+	return out
+end
+
+-- Copper as the game writes money (coin icons), or "1g 2s 3c" when the client cannot.
+function Compat.CoinText(copper)
+	local text = String(Ask(Fn("C_CurrencyInfo", "GetCoinTextureString"), copper))
+		or String(Ask(Global("GetCoinTextureString"), copper))
+	if text then
+		return text
+	end
+	local g, sv, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+	local parts = {}
+	if g > 0 then
+		parts[#parts + 1] = g .. "g"
+	end
+	if sv > 0 then
+		parts[#parts + 1] = sv .. "s"
+	end
+	if c > 0 or #parts == 0 then
+		parts[#parts + 1] = c .. "c"
+	end
+	return table.concat(parts, " ")
+end
+
 -- A quest's title as the client knows it, or nil.
 function Compat.QuestTitle(questID)
 	return String(Ask(Fn("C_QuestLog", "GetTitleForQuestID"), questID))
