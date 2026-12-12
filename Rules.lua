@@ -89,16 +89,18 @@ PYB.WHY = {
 	NOT_JUNK = L["not junk"],
 }
 
--- What kind of offer an item is: PYB.Eligible's codes. `tier` orders the window (junk before
--- things still worth having), `label` is the quiet word on the item's row.
+-- What kind of offer an item is: PYB.Eligible's codes. `tier` orders the window: Trash and grey
+-- junk first, then everything else together, cheapest first, so 25c Cave Moss comes before a
+-- Sell item worth a gold. `order` breaks a tie in value (Sell before things still worth having).
+-- `label` is the quiet word on the item's row.
 PYB.KIND = {
-	TRASH = { tier = 1, label = L["Trash"] },
-	JUNK = { tier = 1, label = L["Junk"] },
-	SELL = { tier = 2, label = L["Sell"] },
-	GOODS = { tier = 3, label = L["Material"] },
-	FAIRE = { tier = 3, label = L["Faire turn-in"] },
-	FOOD = { tier = 3, label = L["Consumable"] },
-	GEAR = { tier = 3, label = L["Gear"] },
+	TRASH = { tier = 1, order = 1, label = L["Trash"] },
+	JUNK = { tier = 1, order = 1, label = L["Junk"] },
+	SELL = { tier = 2, order = 1, label = L["Sell"] },
+	GOODS = { tier = 2, order = 2, label = L["Material"] },
+	FAIRE = { tier = 2, order = 2, label = L["Faire turn-in"] },
+	FOOD = { tier = 2, order = 2, label = L["Consumable"] },
+	GEAR = { tier = 2, order = 2, label = L["Gear"] },
 }
 
 -- -------------------------------------------------------------------- settings
@@ -381,10 +383,10 @@ end
 -- -------------------------------------------------------------------- choices
 
 -- Every bag item that may be offered to make room for `loot` ({ itemID, family }): { bag, slot,
--- itemID, link, name, icon, count, value, kind, tier }. Junk comes first: Trash and grey junk,
--- then Sell, then things still worth having (materials, consumables, gear), cheapest first
--- inside each. PYB.waiting: true when an item was held back only because BagsNasty has not
--- judged it yet. PYB.held: how many items each reason (PYB.WHY code) held back.
+-- itemID, link, name, icon, count, value, kind, tier, order }. Junk comes first: Trash and grey
+-- junk, cheapest first; then Sell items, materials, consumables and gear together, cheapest
+-- first (a Sell item first at the same value). PYB.waiting: true when an item was held back only
+-- because BagsNasty has not judged it yet. PYB.held: how many items each reason (PYB.WHY code) held back.
 function PYB.Candidates(loot)
 	local C = Kit
 	local cats = PYB.Categories()
@@ -398,6 +400,7 @@ function PYB.Candidates(loot)
 					local facts = C.ItemFacts(slot.itemID)
 					local eligible, why = PYB.Eligible(slot, facts, PYB.Verdict(slot.itemID), cats, bag, slotIndex)
 					local value = eligible and PYB.Value(slot.itemID, slot.count, facts, slot.isBound)
+					local quality = slot.quality or facts.quality
 					if value then
 						out[#out + 1] = {
 							bag = bag,
@@ -406,11 +409,13 @@ function PYB.Candidates(loot)
 							link = slot.link,
 							name = facts.name,
 							icon = slot.icon,
-							quality = slot.quality or facts.quality,
+							quality = quality,
 							count = slot.count or 1,
 							value = value,
 							kind = why,
-							tier = PYB.KIND[why] and PYB.KIND[why].tier or 3,
+							-- grey is junk whatever BagsNasty calls it (it says Sell for most greys)
+							tier = quality == 0 and 1 or PYB.KIND[why] and PYB.KIND[why].tier or 2,
+							order = PYB.KIND[why] and PYB.KIND[why].order or 2,
 						}
 					elseif not eligible then
 						held[why] = (held[why] or 0) + 1
@@ -427,6 +432,9 @@ function PYB.Candidates(loot)
 		end
 		if a.value ~= b.value then
 			return a.value < b.value
+		end
+		if a.order ~= b.order then
+			return a.order < b.order
 		end
 		if a.count ~= b.count then
 			return a.count < b.count
