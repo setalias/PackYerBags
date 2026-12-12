@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- The swap window now offers 7 items from your bags by default (was 3). If yours was still on the old default of 3, it moves to 7 once; pick any number from 1 to 10 under Swap window > Items offered.
+
 ## 1.3.0
 
 - Settings: a search box finds any setting on any page, a long page lists its sections in the menu, and the scroll thumb can be dragged. Your other Forever addons' settings are one click away at the foot of the menu.

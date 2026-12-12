@@ -23,7 +23,7 @@ local PYB = ns.PYB
 local L = PYB.L
 local Kit = LibStub("ForeverKit-1")
 
-PYB.CHOICES, PYB.CHOICES_MAX = 3, 10 -- how many bag items the window offers: default, most
+PYB.CHOICES, PYB.CHOICES_MAX = 7, 10 -- how many bag items the window offers: default, most
 
 -- How many bag items the window offers (the setting, 1 to CHOICES_MAX).
 function PYB.ChoiceCount()
