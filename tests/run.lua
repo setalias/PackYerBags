@@ -1724,6 +1724,16 @@ test("Keep at most: what is beyond the limit may be offered, whatever its kind",
 	eq(#ns.PYB.state.choices, 0, "all within the limit")
 	ns.PYB.SetLimit(6265, nil)
 	eq(ns.PYB.Limit(6265), nil, "removed")
+	-- A quest in the log asks for it: the limit does not offer it.
+	ns.PYB.Limits()[6265] = { name = "Soul Shard", n = 1 }
+	local slot, facts = Kit().SlotItem(0, 1), Kit().ItemFacts(6265)
+	local okLimit, kind = ns.PYB.Eligible(slot, facts, nil, nil, 0, 1)
+	eq(okLimit, true)
+	eq(kind, "EXTRA")
+	local held, why = ns.PYB.Eligible(slot, facts, { action = "KEEP", logQuest = { title = "Shards" } }, nil, 0, 1)
+	eq(held, false, "a quest in the log needs it")
+	eq(why, "HOLD_KEEP")
+	eq(ns.PYB.Eligible(slot, facts, { action = "KEEP" }, nil, 0, 1), true, "Keep for another reason: the limit decides")
 end)
 
 test("Take the best loot first: money and quest items, then the most valuable; a swap for the rest", function()

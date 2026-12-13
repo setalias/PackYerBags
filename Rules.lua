@@ -293,12 +293,21 @@ function PYB.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 		return false, "LOCKED"
 	end
 	-- "Keep at most": the player said how many to keep, so what is beyond it may go, whatever
-	-- its kind. A quest starter still stays until its quest is done.
+	-- its kind. Quests come first all the same: a quest starter stays until its quest is done,
+	-- and an item a quest in the log asks for (or the game flags as a quest item) stays while
+	-- BagsNasty has not called it Trash or Sell. Not before BagsNasty has looked at it.
 	local limit = PYB.Limit(itemID)
 	if limit then
-		local starter = bag and slotIndex and PYB.QuestFlag(bag, slotIndex, true)
-		if starter then
-			return false, starter
+		if not PYB.Judged(itemID) then
+			return false, "WAITING"
+		end
+		local dump = DUMP[verdict and verdict.action] ~= nil
+		if not dump and type(verdict) == "table" and verdict.logQuest ~= nil then
+			return false, "HOLD_KEEP"
+		end
+		local quest = bag and slotIndex and PYB.QuestFlag(bag, slotIndex, dump)
+		if quest then
+			return false, quest
 		end
 		if PYB.CountInBags(itemID) - (slot.count or 1) >= limit then
 			return true, "EXTRA"
