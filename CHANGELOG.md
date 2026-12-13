@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Icon repainted: bolder letters, a thicker gold ring and a color of its own (amber), so it is easier to spot among your minimap buttons.
+- Icon repainted: bolder letters and a thicker gold ring over Alliance blue and Horde red, so it is easier to spot among your minimap buttons.
 
 ## 1.4.1
 
