@@ -347,6 +347,30 @@ test("with BagsNasty hosting it: no second minimap button, compartment entry or 
 	ok(chatHas("BagsNasty's minimap button"), "explains the one button")
 end)
 
+test("beside BagsNasty 2.8 (PackYerBags no longer built in): own window, BagsNasty's verdicts, old settings copied", function()
+	local state = Mock.DefaultState()
+	state.loadedAddons = { BagsNasty = true }
+	-- BagsNasty 2.8's API: verdicts and Always keep, no settings window to host PackYerBags.
+	state.bagsNastyAPI = {
+		Verdict = function(id) return id == 5 and { action = "DISCARD" } or nil end,
+		Judged = function() return true end,
+		IsKept = function(id) return id == 6 end,
+	}
+	state.bagsNastyDB = { version = 1, pyb = { version = 1, enabled = true, gear2 = true, never = { [7] = "Thing" } } }
+	_G.PackYerBagsMinimapButton = nil -- left by earlier tests
+	local ns = Mock.Login(state)
+	ok(not ns.PYB.Hosted(), "not hosted")
+	ok(_G.PackYerBagsMinimapButton, "its own minimap button")
+	eq(ns.PYB.db.gear2, true, "settings copied from BagsNastyDB.pyb")
+	eq(ns.PYB.db.never[7], "Thing", "Never list copied")
+	eq(ns.PYB.Verdict(5).action, "DISCARD", "BagsNasty judges")
+	ok(ns.PYB.AlwaysKept(6), "BagsNasty's Always keep counts")
+	ok(not (ns.PYB.Brain and ns.PYB.Brain.active), "its own engine stays off")
+	eq(state.bagsNastyDB.pack, nil, "BagsNasty's settings untouched")
+	SlashCmdList.PACKYERBAGS("")
+	ok(ns.PYB.settings, "/pyb opens its own window")
+end)
+
 test("the log keeps the last 500 lines, once per repeat, plain text", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	for i = 1, 520 do

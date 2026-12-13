@@ -27,7 +27,8 @@
 
 ## Two copies, one running
 
-PackYerBags ships on its own and bundled inside BagsNasty (`BagsNasty/Libs/PackYerBags`).
+PackYerBags ships on its own. BagsNasty bundled it (`BagsNasty/Libs/PackYerBags`) up to 2.7.x
+and stopped in 2.8.0, but the bundled code paths stay for players still on those versions.
 
 - Every PackYerBags file keeps its state in `ns.PYB`. Bundled, `ns` is BagsNasty's namespace, so
   nothing may use any other name in `ns` (apart from `ns.ForeverKitLoading` while the kit loads).
@@ -36,11 +37,14 @@ PackYerBags ships on its own and bundled inside BagsNasty (`BagsNasty/Libs/PackY
 - Globals (the compartment functions, `PackYerBags_Confirm`, binding names) are defined only by
   the standalone copy. The running copy publishes itself as `PackYerBags`.
 - Settings: standalone in `PackYerBagsDB`, bundled in `BagsNastyDB.pyb`. The first standalone
-  start copies BagsNasty's settings over (`PYB.FromBagsNasty`).
+  start copies BagsNasty's settings over (`PYB.FromBagsNasty`). BagsNasty 2.8.0 keeps
+  `BagsNastyDB.pyb` as it was, so players who used the bundled copy keep their picks.
 - BagsNasty's verdicts come through the global `BagsNastyAPI` (`Verdict`, `Judged`, `IsKept`). Without
   BagsNasty, the standalone addon runs BagsNasty's engine itself (`Brain.lua`, `PYB.Judge()` picks
   who answers). `Brain.lua` and the engine use other names in `ns`, which is safe only because the
   bundled copy never loads them.
+- BagsNasty 2.1 to 2.7 hosted the standalone addon's pages in its own window (`BagsNastyAPI.OpenSettings`,
+  `PYB.Hosted()`). 2.8.0 has no `OpenSettings`, so PackYerBags uses its own window and minimap button.
 - Textures: `PYB.MEDIA` for PackYerBags' own, `Kit.MEDIA` for the kit's. Both work out the folder
   from the addon that loaded them.
 
@@ -56,72 +60,3 @@ tools/sync-to.sh ../packyerbags
 
 It writes the commit into `Libs/ForeverKit/SOURCE`; `tools/check-kit.sh` in CI checks the copy
 against it. A new kit file needs a line in `PackYerBags.toc`.
-
-## Updating BagsNasty's copy
-
-Commit and push here, then from this folder:
-
-```
-tools/sync-to-bagsnasty.sh ../bagsnasty
-```
-
-It copies PackYerBags' files (the list is in the script) into BagsNasty and writes the commit
-into `Libs/PackYerBags/SOURCE`; BagsNasty's CI checks its copy against that commit. BagsNasty
-takes the kit from ForeverKit itself.
-
-## BagsNasty's engine
-
-`Libs/BagsNastyEngine` comes from the BagsNasty repository, which is its master copy. To change a
-decision, change BagsNasty (and its tests and pressure test), commit and push there, then from the
-BagsNasty folder:
-
-```
-tools/sync-to-packyerbags.sh ../packyerbags
-```
-
-It writes the commit into `Libs/BagsNastyEngine/SOURCE`; `tools/check-engine.sh` in CI checks the
-copy against it. Luacheck skips these files here (BagsNasty checks them).
-
-## Conventions
-
-Same as BagsNasty: a comment above every function, Capitalized function names, lowercase values,
-UPPER_CASE constants, no em dashes in player-facing text or docs, nothing reads the game at file
-scope, every game value passes through `Kit.Known` / `Kit.Number` / `Kit.String`.
-
-## Checks
-
-```
-luacheck .
-lua5.1 tests/run.lua
-node tools/forever-api/api-lint.js . Libs/ForeverKit
-node tools/check-events.js .
-```
-
-## Testing in the game
-
-Copy the addon files into `World of Warcraft\_forever_\Interface\AddOns\PackYerBags\`. Edits to
-existing files load with `/reload`; new files need a restart.
-
-## Releasing
-
-1. CI passes on `main`.
-2. Move the CHANGELOG "Unreleased" notes under the new version.
-3. Publish a GitHub release with a new tag `vX.Y.Z` on `main`. The release workflow runs the
-   checks, then BigWigs packager builds the zip, attaches it to the release and uploads it to
-   CurseForge (needs the `CF_API_KEY` repository secret).
-4. Sync BagsNasty's copy (above).
-
-## Commit authorship
-
-Every commit is authored and committed as Sandy Lee, with the GitHub noreply email that the existing commits in this repository use (`git log -1 --format='%an <%ae>'`). Set it before committing:
-
-```
-git config user.name "Sandy Lee"
-git config user.email "$(git log -1 --format=%ae)"
-```
-
-Claude never appears as a commit author or committer. When Claude helped, it is credited only with a trailer at the end of the commit message:
-
-```
-Co-Authored-By: Claude <noreply@anthropic.com>
-```

@@ -29,7 +29,6 @@ Languages: English, Deutsch, Français, Español.
 * **Not just loot.** Quest reward, mail, trade, roll or purchase won't fit? It frees a slot.
 * **Movable loot window.** The game's loot window opens where you left it.
 * **Works with BagsNasty.** With BagsNasty installed, its verdicts and Always keep list decide.
-* **One addon is enough.** BagsNasty bundles PackYerBags. Have both? One button, one settings window.
 * **One switch.** The power button turns all of it off.
 * **Quiet.** No chat spam. Swaps and errors go to `/pyb log`.
 * **Key binding, minimap button, AddOn Compartment entry and controller support.**
