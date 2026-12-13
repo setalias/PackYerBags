@@ -79,8 +79,16 @@ function ns.CharRecord(key)
 		return nil
 	end
 	ns.db.chars = type(ns.db.chars) == "table" and ns.db.chars or {}
-	ns.db.chars[key] = type(ns.db.chars[key]) == "table" and ns.db.chars[key] or {}
-	return ns.db.chars[key]
+	local chars = ns.db.chars
+	if chars[key] == nil then
+		-- Saved before the key carried the surname ("Name-?"): the record moves to the full key.
+		local old = (key:match("^([^%-]+)%-") or "") .. "-?"
+		if old ~= key and chars[old] ~= nil then
+			chars[key], chars[old] = chars[old], nil
+		end
+	end
+	chars[key] = type(chars[key]) == "table" and chars[key] or {}
+	return chars[key]
 end
 
 -- Messages between engine modules (not game events).
