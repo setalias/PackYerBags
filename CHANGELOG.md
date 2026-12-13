@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Items on BagsNasty's new Always sell list are offered first when your bags are full, alongside junk (needs BagsNasty 2.8). Your Never offer list still wins.
-- Icon repainted: bigger, bolder gold letters over Alliance blue and Horde red, so it is easier to spot among your minimap buttons.
+- New icon: painted art (an overstuffed bag) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.
 
 ## 1.4.1
 
