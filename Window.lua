@@ -723,6 +723,9 @@ end
 
 Render = function()
 	local loot = state.loot
+	if not loot then
+		return -- closed: nothing to draw (a late timer or event may still ask)
+	end
 	local room = loot.makeRoom
 	for i = 1, math.max(#state.choices, 1) do
 		ChoiceRow(i) -- made before Layout places them

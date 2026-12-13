@@ -292,6 +292,14 @@ function PYB.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 	if slot.isLocked then
 		return false, "LOCKED"
 	end
+	-- The player's own "never" comes before everything, a keep limit included: the limit can only
+	-- be set on an item that is on offer, so a never or Always keep beside it was said later.
+	if PYB.Never()[itemID] then
+		return false, "NEVER"
+	end
+	if PYB.AlwaysKept(itemID) then
+		return false, "KEPT"
+	end
 	-- "Keep at most": the player said how many to keep, so what is beyond it may go, whatever
 	-- its kind. Quests come first all the same: a quest starter stays until its quest is done,
 	-- and an item a quest in the log asks for (or the game flags as a quest item) stays while
@@ -313,12 +321,6 @@ function PYB.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 			return true, "EXTRA"
 		end
 		return false, "LIMIT"
-	end
-	if PYB.Never()[itemID] then
-		return false, "NEVER"
-	end
-	if PYB.AlwaysKept(itemID) then
-		return false, "KEPT"
 	end
 	if not PYB.Judged(itemID) then
 		return false, "WAITING"
