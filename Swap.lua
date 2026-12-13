@@ -229,7 +229,7 @@ end
 -- Closes the window and forgets the loot it was for.
 function PYB.Close()
 	state.preview = false
-	state.loot = nil
+	state.loot, state.armed = nil, nil
 	Window.Hide()
 end
 
@@ -290,7 +290,9 @@ function PYB.Confirm()
 		C_Timer.After(PYB.ARMED, function()
 			if state.armed == armed then
 				state.armed = nil
-				Window.Render()
+				if PYB.IsShown() and state.loot then -- the window may have closed meanwhile
+					Window.Render()
+				end
 			end
 		end)
 		return

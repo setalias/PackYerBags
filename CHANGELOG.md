@@ -4,6 +4,9 @@
 
 - New icon: a dark round badge with the addon's initials in gold (BN, PYB, PP, TR). It is the minimap button, the AddOns list and compartment icon, and the button for each addon at the foot of the settings menu, so you can tell them apart without hovering.
 - Keep at most: an item a quest in your log still needs is not offered, whatever its limit.
+- Keep at most: "Never offer this item" (or BagsNasty's Always keep) on an item with a limit now wins. It kept being offered.
+- A letter the game refused to send no longer opens the window with full bags. Only inbox items that won't fit do.
+- Fixed an error when the window closed while Delete was asking "Sure?".
 
 ## 1.4.0
 

@@ -1704,6 +1704,17 @@ test("Ask twice: Delete needs a second click for the qualities picked", function
 	eq(f.ok.label.text, "Sure? Delete")
 	ns.PYB.Confirm()
 	eq(#Mock.deleted, 1, "second click deletes")
+	-- Closed between the first click and the moment the question lapses: nothing breaks, and
+	-- the next window does not start out asking.
+	local state2 = Mock.DefaultState()
+	Mock.Put(state2, 0, 1, 806, 1, CLOAK)
+	state2.savedDB = { version = 1, confirmQuality = 1 }
+	local ns2 = FullBags(state2, 900, BILL)
+	ns2.PYB.Confirm()
+	ns2.PYB.Close()
+	eq(ns2.PYB.state.armed, nil, "closing forgets the question")
+	Mock.RunTimers()
+	eq(ns2.PYB.lastError, nil, "the lapse timer found a closed window and left it alone")
 end)
 
 test("Keep at most: what is beyond the limit may be offered, whatever its kind", function()
@@ -1734,6 +1745,21 @@ test("Keep at most: what is beyond the limit may be offered, whatever its kind",
 	eq(held, false, "a quest in the log needs it")
 	eq(why, "HOLD_KEEP")
 	eq(ns.PYB.Eligible(slot, facts, { action = "KEEP" }, nil, 0, 1), true, "Keep for another reason: the limit decides")
+	-- Never offer, said after the limit (the menu sits on an offered row): it wins.
+	ns.PYB.NeverOffer(6265, "Soul Shard")
+	held, why = ns.PYB.Eligible(slot, facts, nil, nil, 0, 1)
+	eq(held, false, "never offer beats the keep limit")
+	eq(why, "NEVER")
+	eq(#ns.PYB.state.choices, 0)
+	-- The same through BagsNasty's Always keep list.
+	ns.PYB.Never()[6265] = nil
+	_G.BagsNastyAPI = { IsKept = function(id)
+		return id == 6265
+	end }
+	held, why = ns.PYB.Eligible(slot, facts, nil, nil, 0, 1)
+	eq(held, false, "Always keep beats the keep limit")
+	eq(why, "KEPT")
+	_G.BagsNastyAPI = nil
 end)
 
 test("Take the best loot first: money and quest items, then the most valuable; a swap for the rest", function()
@@ -1845,6 +1871,13 @@ test("Full bags at a trade, a Need or Greed roll, or when a quest's item won't f
 	Mock.Fire("UI_ERROR_MESSAGE", 401, "Quest failed: Inventory is full.")
 	eq(ns.PYB.state.loot.reason, "ACCEPT", "a quest's item, even with a corpse open")
 	_G.GetGameMessageInfo, _G.GetTradeTargetItemInfo = nil, nil
+	-- Mail: a failed take from the inbox names its item; a letter the game refused to send does not.
+	ns.PYB.Close()
+	Mock.Fire("MAIL_FAILED")
+	ok(not ns.PYB.IsShown(), "a refused send with full bags offers nothing for deletion")
+	Mock.Fire("MAIL_FAILED", 802)
+	ok(ns.PYB.IsShown(), "an inbox item that did not fit")
+	eq(ns.PYB.state.loot.reason, "MAIL")
 end)
 
 test("Auction prices from Auctionator, then auxForever, then TradeSkillMaster", function()

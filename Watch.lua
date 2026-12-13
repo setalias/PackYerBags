@@ -244,8 +244,10 @@ function PYB.SetupWatch()
 	PYB.On("MAIL_SHOW", function()
 		HookOpenAll()
 	end)
-	PYB.On("MAIL_FAILED", function()
-		if RoomOn() and PYB.FreeSlots() == 0 then
+	-- Only a failed take from the inbox names an item. A letter the game refused to send fires
+	-- the same event with nothing: that is no reason to offer anything for deletion.
+	PYB.On("MAIL_FAILED", function(_, itemID)
+		if itemID and RoomOn() and PYB.FreeSlots() == 0 then
 			PYB.MakeRoom("MAIL")
 		end
 	end)
