@@ -69,6 +69,36 @@ function PYB.SetScale(value)
 	end
 end
 
+PYB.WIDTH, PYB.WIDTH_MIN, PYB.WIDTH_MAX = 580, 480, 960
+
+-- The window's width (the Settings slider or the corner grip).
+function PYB.Width()
+	local v = tonumber(PYB.db and PYB.db.width) or PYB.WIDTH
+	return math.max(PYB.WIDTH_MIN, math.min(PYB.WIDTH_MAX, math.floor(v + 0.5)))
+end
+
+-- Saves the window's width (within WIDTH_MIN and WIDTH_MAX) and redraws an open window.
+function PYB.SetWidth(value)
+	PYB.db.width = math.max(PYB.WIDTH_MIN, math.min(PYB.WIDTH_MAX, math.floor((tonumber(value) or PYB.WIDTH) + 0.5)))
+	if frame and frame:IsShown() and state.loot then
+		Render()
+	end
+end
+
+-- The number of items offered changed: works out the choices again for an open window.
+function PYB.Recount()
+	if not (frame and frame:IsShown() and state.loot) then
+		return
+	end
+	if state.preview or state.loot.makeRoom then
+		state.choices = PYB.Choices(state.loot)
+		state.selected = PYB.DefaultPick(state.loot, state.choices)
+		Render()
+	else
+		PYB.Refresh()
+	end
+end
+
 -- Pins the window's top-left corner at a screen spot (in pixels), whatever its scale.
 local function PinTopLeft(f, left, top)
 	local es = f:GetEffectiveScale()
@@ -76,9 +106,10 @@ local function PinTopLeft(f, left, top)
 	f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / es, top / es)
 end
 
--- Bottom-right grip: drag it to scale the whole window evenly (same as the Settings slider).
--- The top-left corner stays put; the new size and place are remembered.
-function PYB.ScaleGrip(f)
+-- Bottom-right grip: drag sideways for a wider window (more of each name), up or down for
+-- fewer or more items offered (1 to 15). The top-left corner stays put; width, count and place
+-- are remembered (the same settings as the Swap window page's sliders).
+function PYB.SizeGrip(f)
 	local grip = CreateFrame("Button", nil, f)
 	grip:SetSize(14, 14)
 	grip:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -88,18 +119,26 @@ function PYB.ScaleGrip(f)
 	local drag
 	grip:SetScript("OnMouseDown", function(self)
 		local es = f:GetEffectiveScale()
-		local left, top, right, bottom = f:GetLeft(), f:GetTop(), f:GetRight(), f:GetBottom()
-		if not (left and top and right and bottom) then
+		local left, top = f:GetLeft(), f:GetTop()
+		if not (left and top) then
 			return
 		end
-		drag = { left = left * es, top = top * es, w = (right - left) * es, h = (top - bottom) * es,
-			scale = PYB.Scale(), now = PYB.Scale() }
+		local x, y = GetCursorPosition()
+		drag = { left = left * es, top = top * es, es = es, x = x, y = y, width = PYB.Width(),
+			choices = PYB.ChoiceCount() }
 		PinTopLeft(f, drag.left, drag.top)
 		self:SetScript("OnUpdate", function()
-			local x, y = GetCursorPosition()
-			local grow = math.max((x - drag.left) / drag.w, (drag.top - y) / drag.h)
-			drag.now = math.max(PYB.SCALE_MIN, math.min(PYB.SCALE_MAX, drag.scale * grow))
-			f:SetScale(drag.now)
+			local cx, cy = GetCursorPosition()
+			local width = drag.width + (cx - drag.x) / drag.es
+			local rows = drag.choices + math.floor((drag.y - cy) / drag.es / PYB.ROW_STEP + 0.5)
+			PYB.SetWidth(width)
+			rows = math.max(1, math.min(PYB.CHOICES_MAX, rows))
+			if rows ~= PYB.ChoiceCount() then
+				PYB.db.choices = rows
+				PYB.Recount()
+			elseif frame and frame:IsShown() and state.loot then
+				Render()
+			end
 			PinTopLeft(f, drag.left, drag.top)
 		end)
 	end)
@@ -108,7 +147,6 @@ function PYB.ScaleGrip(f)
 		if not drag then
 			return
 		end
-		PYB.SetScale(drag.now) -- rounds to 5% and saves
 		PinTopLeft(f, drag.left, drag.top)
 		Kit.SavePoint(PYB.db, f, "point")
 		drag = nil
@@ -162,9 +200,10 @@ end
 -- pictures and the buttons. No close button: Cancel (or Esc) closes it.
 local PAD = 10
 local HEADER_H = 56 -- the banner strip
-local LEFT_W, RIGHT_W, GAP = 220, 320, 14
-local WIDTH = PAD + LEFT_W + GAP + RIGHT_W + PAD
-local ROW_W, ROW_H = RIGHT_W, 30
+local GAP = 14
+local LEFT_W, RIGHT_W -- the sides' widths, from the window's width (Layout)
+local ROW_H = 30
+PYB.ROW_STEP = ROW_H + 2 -- each item offered adds this much height
 local LOOT_H = 34
 local LOOT_MAX = 8 -- loot rows shown at most
 local TOP = HEADER_H + PAD + 16 -- first row, below the header and the side labels
@@ -262,8 +301,7 @@ local function ChoiceRow(i)
 		return row
 	end
 	row = CreateFrame("Button", nil, frame)
-	row:SetSize(ROW_W, ROW_H)
-	row:SetPoint("TOPLEFT", PAD + LEFT_W + GAP, -TOP - (i - 1) * (ROW_H + 2))
+	row:SetHeight(ROW_H)
 	Selectable(row)
 	row.icon, row.name, row.value, row.kind = ItemLine(row, 26)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -305,8 +343,7 @@ local function LootRow(i)
 		return row
 	end
 	row = CreateFrame("Button", nil, frame)
-	row:SetSize(LEFT_W, LOOT_H)
-	row:SetPoint("TOPLEFT", PAD, -TOP - (i - 1) * (LOOT_H + 2))
+	row:SetHeight(LOOT_H)
 	Selectable(row)
 	row.icon, row.name, row.value, row.why = ItemLine(row, 30)
 	DragsWindow(row)
@@ -371,8 +408,7 @@ end
 -- slot on the right instead.
 local function SwapLine(parent)
 	local swap = CreateFrame("Frame", nil, parent)
-	swap:SetSize(ROW_W, SWAP_ICON + 16)
-	swap:SetPoint("BOTTOM", parent, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, 40)
+	swap:SetSize(200, SWAP_ICON + 16)
 	swap.out = SwapSide(swap, "TOPRIGHT", -20)
 	swap.out.icon:SetDesaturated(true)
 	swap.out.icon:SetVertexColor(1, 0.45, 0.45)
@@ -461,7 +497,7 @@ end
 local function BuildFrame()
 	local NAME = "PackYerBagsFrame"
 	frame = CreateFrame("Frame", NAME, UIParent)
-	frame:SetSize(WIDTH, TOP + 3 * (ROW_H + 2) + BOTTOM)
+	frame:SetSize(PYB.Width(), TOP + 3 * (ROW_H + 2) + BOTTOM)
 	Kit.Tex(frame, C.bg):SetAllPoints()
 	Kit.Outline(frame, C.border)
 	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (DIALOG) when previewed from it
@@ -485,30 +521,22 @@ local function BuildFrame()
 	leftLabel:SetPoint("TOPLEFT", PAD + 2, -HEADER_H - PAD)
 	frame.leftLabel = leftLabel
 	local rightLabel = Kit.Text(frame, 10, C.dim)
-	rightLabel:SetPoint("TOPLEFT", PAD + LEFT_W + GAP + 2, -HEADER_H - PAD)
 	rightLabel:SetText(L["From your bags"])
 	frame.rightLabel = rightLabel
-	local divider = Kit.Tex(frame, C.line, "ARTWORK")
-	divider:SetWidth(1)
-	divider:SetPoint("TOPLEFT", PAD + LEFT_W + GAP / 2, -HEADER_H - PAD)
-	divider:SetPoint("BOTTOMLEFT", PAD + LEFT_W + GAP / 2, PAD)
+	frame.divider = Kit.Tex(frame, C.line, "ARTWORK")
+	frame.divider:SetWidth(1)
 
 	-- Under the loot: how many slots the bags have, for a reward that needs more than one.
 	local need = Kit.Text(frame, 10, C.dim)
-	need:SetWidth(LEFT_W - 8)
 	frame.need = need
 
 	-- Shown in place of the choices when nothing can be offered: what, why (when a setting holds
 	-- items back) and a way to the setting.
-	local x = PAD + LEFT_W + GAP
 	local empty = Kit.Text(frame, 12, C.text)
-	empty:SetPoint("TOPLEFT", x + 4, -TOP - 6)
-	empty:SetWidth(ROW_W - 8)
 	empty:SetText(L["Nothing in your bags is eligible for swapping."])
 	frame.empty = empty
 	local emptyWhy = Kit.Text(frame, 10, C.dim)
 	emptyWhy:SetPoint("TOPLEFT", empty, "BOTTOMLEFT", 0, -6)
-	emptyWhy:SetWidth(ROW_W - 8)
 	frame.emptyWhy = emptyWhy
 	frame.emptyOpen = Kit.FlatButton(frame, L["What can be offered"], 150, function()
 		PYB.OpenSettings("offer")
@@ -518,15 +546,11 @@ local function BuildFrame()
 
 	-- A warning when everything on offer is worth more than the loot.
 	local warn = Kit.Text(frame, 10, RED)
-	warn:SetPoint("BOTTOMLEFT", x, 82)
-	warn:SetPoint("RIGHT", -PAD, 0)
 	warn:SetJustifyH("CENTER")
 	frame.warn = warn
 
 	-- A hint where the swap shows when nothing is picked yet.
 	local note = Kit.Text(frame, 10, C.gold)
-	note:SetPoint("BOTTOMLEFT", x, 54)
-	note:SetPoint("RIGHT", -PAD, 0)
 	note:SetJustifyH("CENTER")
 	note:SetWordWrap(false)
 	frame.note = note
@@ -536,14 +560,13 @@ local function BuildFrame()
 		PYB.Confirm()
 	end)
 	frame.ok:SetHeight(24)
-	frame.ok:SetPoint("BOTTOM", frame, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, PAD)
 	local cancel = Kit.FlatButton(frame, L["Cancel"], 72, function()
 		PYB.Cancel()
 	end)
 	cancel:SetHeight(24)
 	cancel:SetPoint("BOTTOMRIGHT", -PAD - 12, PAD)
 	frame.cancel = cancel
-	frame.grip = PYB.ScaleGrip(frame)
+	frame.grip = PYB.SizeGrip(frame)
 	frame:SetScript("OnHide", function()
 		if not state.pending then
 			state.loot = nil
@@ -554,6 +577,47 @@ local function BuildFrame()
 	if PYB.Gamepad then
 		PYB.Gamepad.Register(frame)
 	end
+end
+
+-- Places everything for the window's width: the left side takes two fifths, the right side
+-- the rest; rows, labels, the divider, the swap line and the buttons follow.
+local function Layout()
+	local width = PYB.Width()
+	frame:SetWidth(width)
+	local inner = width - PAD * 2 - GAP
+	LEFT_W = math.floor(inner * 0.4)
+	RIGHT_W = inner - LEFT_W
+	local x = PAD + LEFT_W + GAP
+	for i, row in ipairs(frame.lootRows) do
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", PAD, -TOP - (i - 1) * (LOOT_H + 2))
+		row:SetWidth(LEFT_W)
+	end
+	for i, row in ipairs(frame.rows) do
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", x, -TOP - (i - 1) * (ROW_H + 2))
+		row:SetWidth(RIGHT_W)
+	end
+	frame.rightLabel:ClearAllPoints()
+	frame.rightLabel:SetPoint("TOPLEFT", x + 2, -HEADER_H - PAD)
+	frame.divider:ClearAllPoints()
+	frame.divider:SetPoint("TOPLEFT", PAD + LEFT_W + GAP / 2, -HEADER_H - PAD)
+	frame.divider:SetPoint("BOTTOMLEFT", PAD + LEFT_W + GAP / 2, PAD)
+	frame.need:SetWidth(LEFT_W - 8)
+	frame.empty:ClearAllPoints()
+	frame.empty:SetPoint("TOPLEFT", x + 4, -TOP - 6)
+	frame.empty:SetWidth(RIGHT_W - 8)
+	frame.emptyWhy:SetWidth(RIGHT_W - 8)
+	for key, y in pairs({ warn = 82, note = 54 }) do
+		local text = frame[key]
+		text:ClearAllPoints()
+		text:SetPoint("BOTTOMLEFT", x, y)
+		text:SetPoint("RIGHT", -PAD, 0)
+	end
+	frame.swap:ClearAllPoints()
+	frame.swap:SetPoint("BOTTOM", frame, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, 40)
+	frame.ok:ClearAllPoints()
+	frame.ok:SetPoint("BOTTOM", frame, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, PAD)
 end
 
 -- What needs room, said on the left: a quest reward, mail, a purchase...
@@ -580,6 +644,13 @@ local function RenderLeft(loot, room)
 	end
 	frame.leftLabel:SetText(room and L["Needs room"] or (state.preview and L["Preview"]) or L["On the corpse"])
 	local shown = math.min(#list, LOOT_MAX)
+	local made = #frame.lootRows
+	for i = 1, shown do
+		LootRow(i)
+	end
+	if #frame.lootRows ~= made then
+		Layout()
+	end
 	for i = 1, shown do
 		local item = list[i]
 		local row = LootRow(i)
@@ -653,6 +724,10 @@ end
 Render = function()
 	local loot = state.loot
 	local room = loot.makeRoom
+	for i = 1, math.max(#state.choices, 1) do
+		ChoiceRow(i) -- made before Layout places them
+	end
+	Layout()
 	local leftRows = RenderLeft(loot, room)
 	local height = math.max(PYB.ChoiceCount() * (ROW_H + 2), leftRows * (LOOT_H + 2) + 18)
 	frame:SetHeight(TOP + height + BOTTOM)

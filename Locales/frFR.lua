@@ -65,7 +65,6 @@ ns.PYB.AddLocale("frFR", {
 	["Grey"] = "Gris",
 	["Grey junk and items BagsNasty says to Sell or Trash."] = "La camelote grise et les objets que BagsNasty classe Vendre ou Jeter.",
 	["Grey junk, and quest items you are done with (needs QuestieDB)."] = "La camelote grise et les objets de quête dont vous n'avez plus besoin (nécessite QuestieDB).",
-	["How many items from your bags the window shows."] = "Nombre d'objets de vos sacs affichés dans la fenêtre.",
 	["Items offered"] = "Objets proposés",
 	["Junk"] = "Camelote",
 	["Junk and quest leftovers"] = "Camelote et restes de quête",
@@ -237,4 +236,7 @@ ns.PYB.AddLocale("frFR", {
 	["the vendor did not take %s. Nothing was sold."] = "le marchand n'a pas pris %s. Rien n'a été vendu.",
 	["this game client does not let addons sell items."] = "ce client de jeu ne permet pas aux addons de vendre des objets.",
 	["within your keep limit"] = "dans votre limite",
+	["Window width"] = "Largeur de la fenêtre",
+	["Wider shows more of each name. Or drag the window's corner sideways."] = "Plus large montre davantage de chaque nom. Ou faites glisser le coin de la fenêtre sur le côté.",
+	["How many items from your bags the window shows. Or drag its corner up or down."] = "Combien d'objets de vos sacs la fenêtre montre. Ou faites glisser son coin vers le haut ou le bas.",
 })

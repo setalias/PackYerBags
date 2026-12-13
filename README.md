@@ -15,7 +15,7 @@ Languages: English, Deutsch, Français, Español.
 * **Quest rewards.** A note at the quest giver when the reward won't fit.
 * **Keep at most.** Keep 10 Soul Shards, offer the rest.
 * **Junk first.** Trash and grey junk before anything still worth having.
-* **Pick how many.** Seven items by default, from one to ten.
+* **Resizable.** Drag the corner: sideways for longer names, up or down for 1 to 15 items.
 * **Honest about value.** If nothing is cheaper than the loot, it says so and picks nothing.
 * **Auction prices.** Recent Auctionator, auxForever or TSM prices count when installed.
 * **You choose what can go.** Gear by quality, trade goods, white consumables and junk.

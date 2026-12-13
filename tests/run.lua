@@ -775,32 +775,45 @@ test("Settings: checkboxes and the Pack Yer Bags window size slider", function()
 	eq(_G.PackYerBagsFrame.scripts.OnMouseWheel, nil, "no mouse wheel resize (it would steal camera zoom)")
 end)
 
-test("PackYerBags: the corner grip scales the window, keeps its top-left corner, remembers both", function()
+test("PackYerBags: the corner grip widens the window sideways and offers more or fewer items up and down", function()
 	local state = Mock.DefaultState()
-	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	for slot = 1, 15 do
+		Mock.Put(state, 0, slot, 802, 1, SCALE)
+	end
 	local ns = FullBags(state, 900, BILL)
 	local f = _G.PackYerBagsFrame
 	ok(f.grip, "has a grip")
+	eq(#ns.PYB.state.choices, 3)
 	f.GetEffectiveScale = function() return 1 end
 	f.GetLeft = function() return 100 end
 	f.GetTop = function() return 500 end
-	f.GetRight = function() return 430 end
-	f.GetBottom = function() return 300 end
 	f.GetPoint = function()
 		local a = rawget(f, "anchors")[1]
 		return a[1], a[2], a[3], a[4], a[5]
 	end
 	local real = _G.GetCursorPosition
-	_G.GetCursorPosition = function() return 595, 300 end -- 1.5x as wide
+	_G.GetCursorPosition = function() return 400, 300 end
 	f.grip.scripts.OnMouseDown(f.grip)
+	_G.GetCursorPosition = function() return 500, 300 - 4 * ns.PYB.ROW_STEP end -- 100 wider, 4 rows lower
 	f.grip.scripts.OnUpdate(f.grip)
 	f.grip.scripts.OnMouseUp(f.grip)
-	_G.GetCursorPosition = real
-	eq(ns.PYB.db.scale, 1.5, "dragged to 150%")
+	eq(ns.PYB.db.width, 680, "100 wider")
+	eq(ns.PYB.db.choices, 7, "four more items")
+	eq(#ns.PYB.state.choices, 7, "offered right away")
 	eq(f.grip.scripts.OnUpdate, nil, "stops following the cursor on release")
 	eq(ns.PYB.db.point[1], "TOPLEFT", "pinned by its top-left corner")
 	eq(ns.PYB.db.point[3], 100)
 	eq(ns.PYB.db.point[4], 500)
+	_G.GetCursorPosition = function() return 400, 300 end
+	f.grip.scripts.OnMouseDown(f.grip)
+	_G.GetCursorPosition = function() return 0, 2000 end -- far up and left
+	f.grip.scripts.OnUpdate(f.grip)
+	f.grip.scripts.OnMouseUp(f.grip)
+	_G.GetCursorPosition = real
+	eq(ns.PYB.db.width, ns.PYB.WIDTH_MIN, "never narrower than the least")
+	eq(ns.PYB.db.choices, 1, "at least one item")
+	ns.PYB.db.choices = 40
+	eq(ns.PYB.ChoiceCount(), 15, "at most 15")
 end)
 
 test("PackYerBags: everything on the corpse is listed on the left; a click weighs that item", function()
