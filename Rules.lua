@@ -8,6 +8,7 @@
 -- (PYB.Categories): weapons and armor by quality (grey and white by default, never epic or
 -- better), white trade goods and cooking materials, white consumables, and grey junk plus items
 -- BagsNasty (when installed) judged Trash or Sell (blue ones only when the player allows it).
+-- Anything on BagsNasty's Always sell list is offered first, like junk.
 -- Never: gear Pawn calls an upgrade, equipment set pieces, looks not yet collected, materials
 -- that still give skill points, bags, gems, recipes, quivers, keys, pets, mounts, holiday
 -- items, locked items, items with no vendor price, anything BagsNasty says to Keep, Use or
@@ -104,6 +105,7 @@ PYB.KIND = {
 	FOOD = { tier = 2, order = 2, label = L["Consumable"] },
 	GEAR = { tier = 2, order = 2, label = L["Gear"] },
 	EXTRA = { tier = 1, order = 1, label = L["Extra"] },
+	SOLD = { tier = 1, order = 1, label = L["Always sell"] },
 }
 
 -- -------------------------------------------------------------------- settings
@@ -299,6 +301,10 @@ function PYB.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 	end
 	if PYB.AlwaysKept(itemID) then
 		return false, "KEPT"
+	end
+	-- BagsNasty's Always sell: the player wants it gone, so it goes first, like junk.
+	if PYB.AlwaysSold(itemID) then
+		return true, "SOLD"
 	end
 	-- "Keep at most": the player said how many to keep, so what is beyond it may go, whatever
 	-- its kind. Quests come first all the same: a quest starter stays until its quest is done,

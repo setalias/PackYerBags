@@ -469,6 +469,16 @@ test("PackYerBags offers by category: grey and white gear and trade goods by def
 	slot.isLocked = true
 	ok(not ns.PYB.Eligible(slot, Kit().ItemFacts(815), nil, all), "locked never")
 	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 4), Kit().ItemFacts(814), nil, all), "always keep never")
+	-- BagsNasty's Always sell: offered first, like junk, whatever its category.
+	state.bagsNastyAPI.IsSold = function(id) return id == 812 end
+	local yes, kind = ns.PYB.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(812), nil, all)
+	ok(yes, "always sell: offered")
+	eq(kind, "SOLD")
+	eq(ns.PYB.KIND.SOLD.tier, 1, "first, with junk")
+	ns.PYB.Never()[812] = "Gem"
+	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 2), Kit().ItemFacts(812), nil, all), "Never offer still wins")
+	ns.PYB.Never()[812] = nil
+	state.bagsNastyAPI.IsSold = nil
 	state.items[816] = { name = "Odd Token", quality = 0, sellPrice = 0, classID = 15 }
 	Mock.Put(state, 0, 6, 816, 1)
 	ok(not ns.PYB.Eligible(Kit().SlotItem(0, 6), Kit().ItemFacts(816), nil, all), "no vendor price never")

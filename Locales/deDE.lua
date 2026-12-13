@@ -239,4 +239,5 @@ ns.PYB.AddLocale("deDE", {
 	["Window width"] = "Fensterbreite",
 	["Wider shows more of each name. Or drag the window's corner sideways."] = "Breiter zeigt mehr von jedem Namen. Oder zieh die Fensterecke zur Seite.",
 	["How many items from your bags the window shows. Or drag its corner up or down."] = "Wie viele Gegenstände aus deinen Taschen das Fenster zeigt. Oder zieh seine Ecke nach oben oder unten.",
+	["Always sell"] = "Immer verkaufen",
 })

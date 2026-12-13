@@ -286,6 +286,19 @@ function PYB.AlwaysKept(itemID)
 	return false
 end
 
+-- True when the player marked the item "always sell" in BagsNasty (BagsNasty 2.8 and up).
+function PYB.AlwaysSold(itemID)
+	local api = _G.BagsNastyAPI
+	if type(api) ~= "table" or type(api.IsSold) ~= "function" then
+		api = PYB.Judge()
+	end
+	if api and type(api.IsSold) == "function" then
+		local ok, sold = pcall(api.IsSold, itemID)
+		return ok and sold == true
+	end
+	return false
+end
+
 -- True when BagsNasty (any version) is loaded.
 function PYB.HasBagsNasty()
 	return not PYB.standalone or Kit.IsAddOnLoaded("BagsNasty") -- the bundled copy runs inside it

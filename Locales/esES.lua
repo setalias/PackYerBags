@@ -239,4 +239,5 @@ ns.PYB.AddLocale("esES", {
 	["Window width"] = "Ancho de la ventana",
 	["Wider shows more of each name. Or drag the window's corner sideways."] = "Más ancho muestra más de cada nombre. O arrastra la esquina de la ventana hacia un lado.",
 	["How many items from your bags the window shows. Or drag its corner up or down."] = "Cuántos objetos de tus bolsas muestra la ventana. O arrastra su esquina hacia arriba o abajo.",
+	["Always sell"] = "Vender siempre",
 })

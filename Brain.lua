@@ -245,6 +245,11 @@ function Brain.Judged(itemID)
 	return ns.Assess.Judged(itemID)
 end
 
+-- True when the item is on the engine's always sell list (empty unless filled elsewhere).
+function Brain.IsSold(itemID)
+	return ns.Assess ~= nil and ns.Assess.SellMarked ~= nil and ns.Assess.SellMarked(itemID) == true
+end
+
 -- True when the item is on the engine's always keep list (empty unless filled elsewhere).
 function Brain.IsKept(itemID)
 	return ns.Assess ~= nil and ns.Assess.Marked(itemID) == true
