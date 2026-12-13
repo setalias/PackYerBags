@@ -4,6 +4,7 @@
 
 ### Added
 - New swap window: everything on the corpse on the left (click one to weigh it), what could go from your bags on the right, with the PackYerBags banner and your free bag slots on top.
+- Drag the window's corner sideways to widen it and see more of each name, or up and down for 1 to 15 items offered (was up to 10). Both are also on the Swap window page (Window width, Items offered) and remembered.
 - Sell at a vendor: when a purchase won't fit, the button reads Sell and the vendor pays you for the pick instead of it being deleted. On by default.
 - Take the best loot first: when you open a corpse and not everything fits, money, quest items and the most valuable items are taken, and the window offers a swap for the best one left. Not with autoloot, where the game takes what fits itself. On by default.
 - Open early: the window can open on loot while you still have a few free slots (Off by default, 1 to 5 slots). "Just loot" takes the item without deleting anything.

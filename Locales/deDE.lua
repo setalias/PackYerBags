@@ -65,7 +65,6 @@ ns.PYB.AddLocale("deDE", {
 	["Grey"] = "Grau",
 	["Grey junk and items BagsNasty says to Sell or Trash."] = "Grauer Plunder und Gegenstände, bei denen BagsNasty Verkaufen oder Wegwerfen sagt.",
 	["Grey junk, and quest items you are done with (needs QuestieDB)."] = "Grauer Plunder und Questgegenstände, mit denen du fertig bist (braucht QuestieDB).",
-	["How many items from your bags the window shows."] = "Wie viele Gegenstände aus deinen Taschen das Fenster zeigt.",
 	["Items offered"] = "Angebotene Gegenstände",
 	["Junk"] = "Plunder",
 	["Junk and quest leftovers"] = "Plunder und Questreste",
@@ -237,4 +236,7 @@ ns.PYB.AddLocale("deDE", {
 	["the vendor did not take %s. Nothing was sold."] = "der Händler hat %s nicht genommen. Nichts wurde verkauft.",
 	["this game client does not let addons sell items."] = "dieser Spielclient lässt Addons keine Gegenstände verkaufen.",
 	["within your keep limit"] = "innerhalb deiner Grenze",
+	["Window width"] = "Fensterbreite",
+	["Wider shows more of each name. Or drag the window's corner sideways."] = "Breiter zeigt mehr von jedem Namen. Oder zieh die Fensterecke zur Seite.",
+	["How many items from your bags the window shows. Or drag its corner up or down."] = "Wie viele Gegenstände aus deinen Taschen das Fenster zeigt. Oder zieh seine Ecke nach oben oder unten.",
 })

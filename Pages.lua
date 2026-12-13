@@ -54,12 +54,23 @@ local function BuildSwap(page)
 		function(v)
 			return v .. "%"
 		end)
-	page:Slider(L["Items offered"], L["How many items from your bags the window shows."], 1, PYB.CHOICES_MAX, 1,
+	page:Slider(L["Window width"], L["Wider shows more of each name. Or drag the window's corner sideways."],
+		PYB.WIDTH_MIN, PYB.WIDTH_MAX, 20,
+		function()
+			return PYB.Width()
+		end,
+		function(v)
+			PYB.SetWidth(v)
+		end,
+		tostring)
+	page:Slider(L["Items offered"], L["How many items from your bags the window shows. Or drag its corner up or down."],
+		1, PYB.CHOICES_MAX, 1,
 		function()
 			return PYB.ChoiceCount()
 		end,
 		function(v)
 			PYB.db.choices = v
+			PYB.Recount()
 		end,
 		tostring)
 	page:Buttons({ { L["Preview swap"], 120, function()
