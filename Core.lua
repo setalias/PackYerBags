@@ -25,6 +25,8 @@ PYB.DB_VERSION = 1
 PYB.MEDIA = PYB.standalone and "Interface\\AddOns\\PackYerBags\\media\\"
 	or ("Interface\\AddOns\\" .. ADDON .. "\\Libs\\PackYerBags\\media\\")
 PYB.ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+-- The family's lettered badge (PYB): minimap, compartment, the other addons' menus.
+PYB.BADGE = Kit.BadgeIcon("PackYerBags") or PYB.ICON
 
 -- -------------------------------------------------------------------- saved settings
 

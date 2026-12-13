@@ -1634,6 +1634,8 @@ test("settings: old page keys, the version and the other addons at the foot of t
 	eq(K.SuiteBadge({ key = "GetSent" }), "GS")
 	eq(K.SuiteBadge({ key = "PanicProtocol", badge = "PaP" }), "PaP", "or its own badge")
 	eq(K.SuiteBadge({ key = "lower" }), "LO", "a key without capitals still gets letters")
+	ok(K.BadgeIcon("BagsNasty"):find("badge_BN", 1, true), "the family's addons have a painted badge")
+	eq(K.BadgeIcon("Other"), nil, "others get letters on a plain tile")
 	b.scripts.OnClick(b)
 	eq(opened, 1, "a click opens the other addon's settings")
 	ok(not S:IsShown(), "and closes this window")

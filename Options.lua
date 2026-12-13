@@ -106,7 +106,7 @@ function PYB.AddCompartment()
 	end
 	compartment:RegisterAddon({
 		text = PYB.NAME,
-		icon = PYB.ICON,
+		icon = PYB.BADGE,
 		func = function(_, input)
 			Click(input and input.buttonName)
 		end,
@@ -240,7 +240,7 @@ function PYB.SetupOptions()
 		return -- BagsNasty's window, minimap button and options page cover it
 	end
 	-- The other Forever addons' settings windows offer this one at the foot of their menu.
-	Kit.RegisterSuite({ key = "PackYerBags", title = "PackYerBags", icon = PYB.ICON, open = function()
+	Kit.RegisterSuite({ key = "PackYerBags", title = "PackYerBags", icon = PYB.BADGE, open = function()
 		PYB.OpenSettings()
 	end, window = PYB.Settings })
 	local ok, err = pcall(PYB.CreateAddOnsPage)
@@ -254,7 +254,7 @@ function PYB.SetupOptions()
 	ok, err = pcall(function()
 		PYB.minimap = Kit.NewMinimapButton({
 			name = "PackYerBags",
-			icon = PYB.ICON,
+			icon = PYB.BADGE,
 			db = function()
 				return PYB.db
 			end,
