@@ -1630,6 +1630,10 @@ test("settings: old page keys, the version and the other addons at the foot of t
 	eq(db.settingsPage, "two")
 	eq(#S.suiteButtons, 2, "PackYerBags and the other addon, not itself")
 	local b = S.suiteButtons[2]
+	eq(K.SuiteBadge({ key = "PackYerBags" }), "PYB", "the switcher shows the addon's initials")
+	eq(K.SuiteBadge({ key = "GetSent" }), "GS")
+	eq(K.SuiteBadge({ key = "PanicProtocol", badge = "PaP" }), "PaP", "or its own badge")
+	eq(K.SuiteBadge({ key = "lower" }), "LO", "a key without capitals still gets letters")
 	b.scripts.OnClick(b)
 	eq(opened, 1, "a click opens the other addon's settings")
 	ok(not S:IsShown(), "and closes this window")
