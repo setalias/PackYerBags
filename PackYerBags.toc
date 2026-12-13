@@ -14,7 +14,7 @@
 ## Category-esMX: Inventario
 ## X-Curse-Project-ID: 1856462
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
-## IconTexture: Interface\Icons\INV_Misc_Bag_08
+## IconTexture: Interface\AddOns\PackYerBags\Libs\ForeverKit\media\badge_PYB
 ## OptionalDeps: QuestieDB, Auctionator, auxForever, TradeSkillMaster, Pawn, BagsNasty
 ## SavedVariables: PackYerBagsDB
 
