@@ -729,6 +729,10 @@ local function QuestsOver(result, item, ctx, settings)
 	elseif item.isCraftingReagent then
 		Add(result, "CRAFTING_REAGENT")
 	end
+	-- Something to open (a lockbox, a pack of supplies): never thrown away with what is inside.
+	if item.hasLoot then
+		Add(result, "OPEN_IT")
+	end
 	Add(result, "QUEST_COMPLETED", AfterQuests(result, item, ctx, settings))
 end
 
