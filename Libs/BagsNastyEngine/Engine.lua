@@ -460,6 +460,14 @@ local function Reusable(item)
 	return nil
 end
 
+-- True for a quest-class item: its use (a marker to place, a disguise for a quest) only served
+-- the quest (Beacon Torch: "Place in the doorway ... (2 Min Cooldown)"). Once every quest that
+-- uses it is over it has no use left (sandy 2026-12-13: that is what BagsNasty is for).
+-- Summoners are not this: the creature they call still drops loot.
+local function SpentQuestTool(item)
+	return item.classID == CLASS_QUEST
+end
+
 -- True for a key the game files as a quest or misc item: named "... Key" or "... Keystone", or
 -- its use opens a lock.
 local function KeyLike(item)
@@ -538,7 +546,11 @@ local function AfterQuests(result, item, ctx, settings)
 	end
 	-- It still does something: calls a creature again (Horn of Echeyakee, Brazier of Beckoning),
 	-- has a cooldown or is a disguise. Some are used up and some are not; the data cannot tell.
+	-- A quest-class tool is used up with its quests (SpentQuestTool) and goes on below.
 	local reuse = Reusable(item)
+	if reuse == "reuse" and SpentQuestTool(item) then
+		reuse = nil
+	end
 	if reuse then
 		result.afterWhy = reuse
 		return "REVIEW"
