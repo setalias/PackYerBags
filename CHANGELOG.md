@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Settings: the buttons for your other Forever addons at the foot of the menu now show each one's initials (BN, PYB, PP, TR) in gold over its art, so you can tell them apart.
+
 ## 1.4.0
 
 ### Added
