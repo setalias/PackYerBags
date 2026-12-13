@@ -33,6 +33,7 @@ end
 PYB.AUCTION_DAYS = 7 -- Auctionator prices older than this are ignored
 PYB.AUCTION_CUT = 0.95 -- what an auction pays after the house's cut
 PYB.WAIT = 3 -- seconds to wait for the game to confirm a delete
+PYB.ARMED = 4 -- seconds the "Sure?" button waits for its second click
 PYB.SCALE_MIN, PYB.SCALE_MAX = 0.5, 1.5
 
 local Number, String = Kit.Number, Kit.String
@@ -87,6 +88,7 @@ PYB.WHY = {
 	FOOD = L["consumable"],
 	DUMP_OFF = L["Sell and Trash items are off"],
 	NOT_JUNK = L["not junk"],
+	LIMIT = L["within your keep limit"],
 }
 
 -- What kind of offer an item is: PYB.Eligible's codes. `tier` orders the window: Trash and grey
@@ -101,6 +103,7 @@ PYB.KIND = {
 	FAIRE = { tier = 2, order = 2, label = L["Faire turn-in"] },
 	FOOD = { tier = 2, order = 2, label = L["Consumable"] },
 	GEAR = { tier = 2, order = 2, label = L["Gear"] },
+	EXTRA = { tier = 1, order = 1, label = L["Extra"] },
 }
 
 -- -------------------------------------------------------------------- settings
@@ -120,6 +123,95 @@ function PYB.Never()
 		db.never = {}
 	end
 	return db.never
+end
+
+-- db.limits[itemID] = { name, n }: keep at most n of the item; the rest may be offered.
+function PYB.Limits()
+	local db = PYB.db
+	if not db then
+		return {}
+	end
+	if type(db.limits) ~= "table" then
+		db.limits = {}
+	end
+	return db.limits
+end
+
+-- The most of an item the player keeps (their "Keep at most"), or nil when no limit is set.
+function PYB.Limit(itemID)
+	local entry = PYB.Limits()[itemID]
+	local n = type(entry) == "table" and tonumber(entry.n) or nil
+	return n and n >= 0 and math.floor(n) or nil
+end
+
+-- Sets "Keep at most n" for an item (nil n removes it). An item with a limit leaves the never
+-- offer list: the limit says what may go.
+function PYB.SetLimit(itemID, n, name)
+	if not n then
+		PYB.Limits()[itemID] = nil
+	else
+		PYB.Limits()[itemID] = { name = name, n = n }
+		PYB.Never()[itemID] = nil
+		PYB.Log((L["%s: keeping at most %d of %s."]):format(PYB.NAME, n,
+			Kit.EscapeText(name or L["item %d"]:format(itemID))))
+	end
+	PYB.Changed()
+	if PYB.Refresh and PYB.IsShown and PYB.IsShown() then
+		PYB.Refresh()
+	end
+end
+
+-- How many of an item the carried bags hold.
+function PYB.CountInBags(itemID)
+	local total = 0
+	for _, bag in ipairs(Kit.CarriedBags()) do
+		for slotIndex = 1, Kit.NumSlots(bag) do
+			local slot = Kit.SlotItem(bag, slotIndex)
+			if slot and slot.itemID == itemID then
+				total = total + (slot.count or 1)
+			end
+		end
+	end
+	return total
+end
+
+-- Free bag slots an item of this family can use (nil or 0: an ordinary item, so ordinary bags
+-- only). Profession bags count only for their own kind.
+function PYB.FreeSlots(family)
+	local total = 0
+	for _, bag in ipairs(Kit.CarriedBags()) do
+		local free, bagFamily = Kit.FreeSlots(bag)
+		if free and free > 0 and ((bagFamily or 0) == 0 or ((family or 0) ~= 0 and PYB.Fits(bagFamily, family))) then
+			total = total + free
+		end
+	end
+	return total
+end
+
+-- True when count more of an item would need a bag slot of their own: the stacks already in the
+-- bags cannot take them all.
+function PYB.NeedsSlot(itemID, count)
+	local facts = Kit.ItemFacts(itemID)
+	local maxStack = facts and facts.maxStack or 1
+	if maxStack <= 1 then
+		return true
+	end
+	local room = 0
+	for _, bag in ipairs(Kit.CarriedBags()) do
+		for slotIndex = 1, Kit.NumSlots(bag) do
+			local slot = Kit.SlotItem(bag, slotIndex)
+			if slot and slot.itemID == itemID then
+				room = room + math.max(0, maxStack - (slot.count or 1))
+			end
+		end
+	end
+	return room < (count or 1)
+end
+
+-- True when deleting this choice needs a second click: the "Ask twice" setting covers its quality.
+function PYB.MustConfirm(choice)
+	local from = tonumber(PYB.db and PYB.db.confirmQuality) or 5
+	return choice ~= nil and from < 5 and (choice.quality or 1) >= from
 end
 
 -- -------------------------------------------------------------------- rules
@@ -199,6 +291,19 @@ function PYB.Eligible(slot, facts, verdict, cats, bag, slotIndex)
 	local itemID = slot.itemID
 	if slot.isLocked then
 		return false, "LOCKED"
+	end
+	-- "Keep at most": the player said how many to keep, so what is beyond it may go, whatever
+	-- its kind. A quest starter still stays until its quest is done.
+	local limit = PYB.Limit(itemID)
+	if limit then
+		local starter = bag and slotIndex and PYB.QuestFlag(bag, slotIndex, true)
+		if starter then
+			return false, starter
+		end
+		if PYB.CountInBags(itemID) - (slot.count or 1) >= limit then
+			return true, "EXTRA"
+		end
+		return false, "LIMIT"
 	end
 	if PYB.Never()[itemID] then
 		return false, "NEVER"
@@ -399,7 +504,8 @@ function PYB.Candidates(loot)
 				if slot and slot.itemID ~= loot.itemID then
 					local facts = C.ItemFacts(slot.itemID)
 					local eligible, why = PYB.Eligible(slot, facts, PYB.Verdict(slot.itemID), cats, bag, slotIndex)
-					local value = eligible and PYB.Value(slot.itemID, slot.count, facts, slot.isBound)
+					local value = eligible and (PYB.Value(slot.itemID, slot.count, facts, slot.isBound)
+						or (why == "EXTRA" and 0 or nil))
 					local quality = slot.quality or facts.quality
 					if value then
 						out[#out + 1] = {

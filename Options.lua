@@ -62,6 +62,8 @@ end
 local function FillTooltip(tooltip)
 	tooltip:AddLine("PackYerBags")
 	tooltip:AddLine(PYB.Enabled() and L["Swaps on: offered when your bags are full."] or L["Swaps off."], 1, 1, 1, true)
+	local free = PYB.FreeSlots()
+	tooltip:AddLine(L["Free bag slots: %s"]:format(free == 0 and "|cffff6060" .. free .. "|r" or tostring(free)), 1, 1, 1)
 	tooltip:AddLine(" ")
 	local swapped = PYB.db and PYB.db.minimapSwap
 	tooltip:AddLine(swapped and L["Left-click: preview the swap window"] or L["Left-click: settings"], 0.7, 0.7, 0.7)

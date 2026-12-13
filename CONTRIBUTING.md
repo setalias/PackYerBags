@@ -15,7 +15,9 @@
 | `Rules.lua` | What can be offered and why not (`PYB.Eligible`, codes in `PYB.WHY` and `PYB.KIND`), what it is worth, the order of the choices. Plain functions, fully testable. |
 | `Loot.lua` | Reading the game's loot window, and letting the player drag it. |
 | `Window.lua` | The swap window's frame: it only draws `PYB.state` (`PYB.Window`). |
-| `Swap.lua` | When the window opens, Delete & Loot, the next item after a swap, events. |
+| `Swap.lua` | When the window opens, Delete & Loot (or Sell at a vendor), the next item after a swap, events. |
+| `Watch.lua` | Beyond the bags-full error: best loot first, Open early, the quest giver note, trades, rolls, Open All mail. |
+| `Gamepad.lua` | The swap window in Forever's controller navigation. |
 | `Pages.lua` | Settings pages. BagsNasty's window shows the same pages. |
 | `Options.lua` | Own settings window, log window, minimap button, AddOn Compartment, Options > AddOns page, key binding, `/pyb`. |
 | `Bindings.xml` | The Delete & Loot key binding. |

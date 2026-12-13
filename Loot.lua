@@ -46,11 +46,13 @@ function PYB.LootItem(slot)
 	if Kit.Known(isQuestItem) == true then
 		questID = Number(questID)
 		local title = questID and Kit.QuestTitle(questID)
+		loot.quest = true
 		loot.priority = title and L["Needed for %s"]:format("|cffffd100" .. Kit.EscapeText(title) .. "|r")
 			or L["Needed for a quest"]
 	else
 		local upgrade = PYB.UpgradeFor(link)
 		if upgrade then
+			loot.upgrade = true
 			loot.priority = ("|cff40ff40" .. L["Upgrade: +%d%% %s"] .. "|r"):format(math.floor(upgrade.percent * 100 + 0.5),
 				Kit.EscapeText(upgrade.scale))
 		end
@@ -83,6 +85,79 @@ function PYB.LootSlots()
 		end
 	end
 	return slots
+end
+
+-- Every item in the loot window Pack Yer Bags can weigh, as PYB.LootItem gives them, in order.
+function PYB.LootList()
+	local out = {}
+	local n = type(GetNumLootItems) == "function" and Number(GetNumLootItems()) or 0
+	for slot = 1, n do
+		local item = PYB.LootItem(slot)
+		if item then
+			out[#out + 1] = item
+		end
+	end
+	return out
+end
+
+-- Loot items in the order to take them when not all fit: what a quest needs, then gear
+-- upgrades, then the most valuable. A new list; items is left as it was.
+function PYB.BestFirst(items)
+	local out = {}
+	for i, item in ipairs(items) do
+		out[i] = item
+	end
+	local function rank(item)
+		return item.quest and 1 or (item.upgrade and 2) or 3
+	end
+	table.sort(out, function(a, b)
+		local ra, rb = rank(a), rank(b)
+		if ra ~= rb then
+			return ra < rb
+		end
+		if a.value ~= b.value then
+			return a.value > b.value
+		end
+		return a.slot < b.slot
+	end)
+	return out
+end
+
+-- What fits of the loot, best first: { take = items with room (they stack onto what you have,
+-- or a free slot is left for them), left = the rest }. Profession bags take only their own kind.
+function PYB.LootPlan()
+	local bags = {}
+	for _, bag in ipairs(Kit.CarriedBags()) do
+		local free, family = Kit.FreeSlots(bag)
+		if free and free > 0 then
+			bags[#bags + 1] = { free = free, family = family or 0 }
+		end
+	end
+	-- A free slot for an item of this family: its own profession bag first, then an ordinary one.
+	local function Room(family)
+		for _, b in ipairs(bags) do
+			if b.free > 0 and b.family ~= 0 and (family or 0) ~= 0 and PYB.Fits(b.family, family) then
+				b.free = b.free - 1
+				return true
+			end
+		end
+		for _, b in ipairs(bags) do
+			if b.free > 0 and b.family == 0 then
+				b.free = b.free - 1
+				return true
+			end
+		end
+		return false
+	end
+	local plan = { take = {}, left = {} }
+	for _, item in ipairs(PYB.BestFirst(PYB.LootList())) do
+		if not PYB.NeedsSlot(item.itemID, item.count) or Room(item.family) then
+			plan.take[#plan.take + 1] = item
+		else
+			plan.left[#plan.left + 1] = item
+		end
+	end
+	return plan
 end
 
 -- The game's loot window (LootFrame, "Items"): drag it by its title or edges and it opens there

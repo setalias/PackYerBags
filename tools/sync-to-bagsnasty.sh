@@ -10,7 +10,7 @@ BN=${1:?usage: tools/sync-to-bagsnasty.sh <bagsnasty checkout>}
 BN=$(cd "$BN" && pwd) # absolute, before the cd below
 cd "$(dirname "$0")/.."
 # The files BagsNasty bundles, in load order (Brain.lua and the engine stay out).
-FILES="Core.lua Skill.lua Pawn.lua Rules.lua Loot.lua Window.lua Swap.lua Pages.lua Options.lua"
+FILES="Core.lua Skill.lua Pawn.lua Rules.lua Loot.lua Window.lua Swap.lua Watch.lua Gamepad.lua Pages.lua Options.lua"
 if [ "$BN" = "$(pwd)" ]; then
   echo "give the BagsNasty checkout, not this one" >&2
   exit 1

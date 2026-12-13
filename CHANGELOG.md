@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- New swap window: everything on the corpse on the left (click one to weigh it), what could go from your bags on the right, with the PackYerBags banner and your free bag slots on top.
+- Sell at a vendor: when a purchase won't fit, the button reads Sell and the vendor pays you for the pick instead of it being deleted. On by default.
+- Take the best loot first: when you open a corpse and not everything fits, money, quest items and the most valuable items are taken, and the window offers a swap for the best one left. Not with autoloot, where the game takes what fits itself. On by default.
+- Open early: the window can open on loot while you still have a few free slots (Off by default, 1 to 5 slots). "Just loot" takes the item without deleting anything.
+- Bag space at quest givers: a note under the quest window when the rewards won't fit, counting the items the turn-in takes. "Make room" opens the window and keeps it open until there's room for all of them.
+- The window also opens for a trade, a Need or Greed roll or the mailbox's Open All with full bags, and when a quest you accept gives an item that won't fit.
+- Keep at most: right-click an item in the window to keep only 1, 5, 10 or 20 of it (Soul Shards, say). The rest may be offered. The list is on the Never offer page.
+- Ask twice: Delete can need a second click for green and better, white and better, or everything (Never by default).
+- Auction prices from auxForever and TradeSkillMaster too, after Auctionator.
+- Free bag slots in the minimap button's tooltip.
+- Controller: with Forever's gamepad interface on, the window joins its navigation.
+
 ## 1.3.2
 
 ### Changed

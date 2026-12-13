@@ -125,7 +125,11 @@ local function RestorePosition()
 	end
 end
 
--- Right-click menu on a choice: keep this item out of the window from now on.
+-- How many to keep, as the right-click menu offers them.
+local LIMITS = { 1, 5, 10, 20 }
+
+-- Right-click menu on a choice: keep this item out of the window from now on, or keep only so
+-- many of it (the rest may be offered).
 local function ChoiceMenu(row)
 	local c = row.choice
 	if not c then
@@ -136,19 +140,37 @@ local function ChoiceMenu(row)
 		root:CreateButton(PYB.ProtectLabel(), function()
 			PYB.NeverOffer(c.itemID, c.name)
 		end)
+		local sub = root:CreateButton(L["Keep at most"])
+		for _, n in ipairs(LIMITS) do
+			sub:CreateButton(tostring(n), function()
+				PYB.SetLimit(c.itemID, n, c.name)
+			end)
+		end
+		if PYB.Limit(c.itemID) then
+			root:CreateButton(L["No keep limit"], function()
+				PYB.SetLimit(c.itemID, nil)
+			end)
+		end
 	end)
 	if not opened then
 		PYB.NeverOffer(c.itemID, c.name) -- no menus on this client: right-click is the action
 	end
 end
 
--- A plain, compact panel: the loot on top, the choices under it, the swap in pictures and two
--- buttons. No title bar or close button: Cancel (or Esc) closes it.
-local PAD, WIDTH = 10, 330
-local ROW_W, ROW_H = WIDTH - PAD * 2, 30
-local ROWS_TOP = 54 -- below the loot row and its divider
-local HEIGHT = 250 -- with three choice rows; each row more or less adds or takes ROW_H + 2
+-- One window, two sides, under a header with PackYerBags' banner: on the left everything on
+-- the corpse (or what needs room), on the right what could go from your bags, the swap in
+-- pictures and the buttons. No close button: Cancel (or Esc) closes it.
+local PAD = 10
+local HEADER_H = 56 -- the banner strip
+local LEFT_W, RIGHT_W, GAP = 220, 320, 14
+local WIDTH = PAD + LEFT_W + GAP + RIGHT_W + PAD
+local ROW_W, ROW_H = RIGHT_W, 30
+local LOOT_H = 34
+local LOOT_MAX = 8 -- loot rows shown at most
+local TOP = HEADER_H + PAD + 16 -- first row, below the header and the side labels
+local BOTTOM = 104 -- the warning, hint, swap line and buttons under the choices
 local SWAP_ICON = 22
+local BANNER_W = math.floor(HEADER_H * 1024 / 332 + 0.5) -- the banner art is 1024 x 332
 
 -- An item's quality color as r, g, b, or the kit's border color when the client does not say.
 local function QualityColor(quality)
@@ -192,6 +214,7 @@ local function ItemLine(parent, size)
 	name:SetWordWrap(false)
 	local sub = Kit.Text(parent, 10, C.dim)
 	sub:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 7, 1)
+	sub:SetPoint("RIGHT", parent, "RIGHT", -4, 0)
 	sub:SetWordWrap(false)
 	return icon, name, value, sub
 end
@@ -223,7 +246,16 @@ local function JustDragged()
 	return moving or (movedAt ~= nil and GetTime() - movedAt < 0.2)
 end
 
--- The i-th choice row, created on first use.
+-- A selectable row: a soft gold fill when picked and a faint one under the mouse.
+local function Selectable(row)
+	row.selected = Kit.Tex(row, { C.gold[1], C.gold[2], C.gold[3], 0.16 })
+	row.selected:SetAllPoints()
+	row.hover = Kit.Tex(row, { 1, 0.9, 0.7, 0.07 })
+	row.hover:SetAllPoints()
+	row.hover:Hide()
+end
+
+-- The i-th choice row (right side), created on first use.
 local function ChoiceRow(i)
 	local row = frame.rows[i]
 	if row then
@@ -231,12 +263,8 @@ local function ChoiceRow(i)
 	end
 	row = CreateFrame("Button", nil, frame)
 	row:SetSize(ROW_W, ROW_H)
-	row:SetPoint("TOPLEFT", PAD, -ROWS_TOP - (i - 1) * (ROW_H + 2))
-	row.selected = Kit.Tex(row, { C.gold[1], C.gold[2], C.gold[3], 0.16 })
-	row.selected:SetAllPoints()
-	row.hover = Kit.Tex(row, { 1, 0.9, 0.7, 0.07 })
-	row.hover:SetAllPoints()
-	row.hover:Hide()
+	row:SetPoint("TOPLEFT", PAD + LEFT_W + GAP, -TOP - (i - 1) * (ROW_H + 2))
+	Selectable(row)
 	row.icon, row.name, row.value, row.kind = ItemLine(row, 26)
 	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	DragsWindow(row)
@@ -247,7 +275,7 @@ local function ChoiceRow(i)
 		if button == "RightButton" then
 			ChoiceMenu(self)
 		else
-			state.selected = self.index
+			state.selected, state.armed = self.index, nil
 			Render()
 		end
 	end)
@@ -257,7 +285,8 @@ local function ChoiceRow(i)
 		if c then
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetBagItem(c.bag, c.slot)
-			GameTooltip:AddLine(L["Right-click: %s"]:format(PYB.ProtectLabel():lower()), 0.6, 0.6, 0.6)
+			GameTooltip:AddLine(L["Right-click: %s, or keep at most a few"]:format(PYB.ProtectLabel():lower()),
+				0.6, 0.6, 0.6)
 			GameTooltip:Show()
 		end
 	end)
@@ -266,6 +295,47 @@ local function ChoiceRow(i)
 		GameTooltip:Hide()
 	end)
 	frame.rows[i] = row
+	return row
+end
+
+-- The i-th loot row (left side), created on first use. Click weighs that item instead.
+local function LootRow(i)
+	local row = frame.lootRows[i]
+	if row then
+		return row
+	end
+	row = CreateFrame("Button", nil, frame)
+	row:SetSize(LEFT_W, LOOT_H)
+	row:SetPoint("TOPLEFT", PAD, -TOP - (i - 1) * (LOOT_H + 2))
+	Selectable(row)
+	row.icon, row.name, row.value, row.why = ItemLine(row, 30)
+	DragsWindow(row)
+	row:SetScript("OnClick", function(self)
+		if JustDragged() or not self.item or not self.item.slot then
+			return
+		end
+		if not (state.loot and state.loot.slot == self.item.slot) then
+			PYB.Offer(self.item.slot, state.loot and state.loot.early)
+		end
+	end)
+	row:SetScript("OnEnter", function(self)
+		self.hover:Show()
+		local item = self.item
+		if item and not item.makeRoom then
+			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+			if item.slot then
+				GameTooltip:SetLootItem(item.slot)
+			else
+				GameTooltip:SetBagItem(item.bag, item.bagSlot) -- preview
+			end
+			GameTooltip:Show()
+		end
+	end)
+	row:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+		GameTooltip:Hide()
+	end)
+	frame.lootRows[i] = row
 	return row
 end
 
@@ -296,13 +366,13 @@ local function SwapSide(parent, anchor, x)
 	return side
 end
 
--- What Delete & Loot will do, as pictures: the bag item (tinted red, with a red X) on the left,
--- an arrow, the loot on the right, each with its value under it. Freeing a slot shows an empty
--- bag slot on the right instead.
+-- What the button will do, as pictures: the bag item (tinted red, with a red X) on the left, an
+-- arrow, the loot on the right, each with its value under it. Freeing a slot shows an empty bag
+-- slot on the right instead.
 local function SwapLine(parent)
 	local swap = CreateFrame("Frame", nil, parent)
 	swap:SetSize(ROW_W, SWAP_ICON + 16)
-	swap:SetPoint("BOTTOM", 0, 40)
+	swap:SetPoint("BOTTOM", parent, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, 40)
 	swap.out = SwapSide(swap, "TOPRIGHT", -20)
 	swap.out.icon:SetDesaturated(true)
 	swap.out.icon:SetVertexColor(1, 0.45, 0.45)
@@ -331,7 +401,7 @@ local function ShowSwap(pick, loot, room)
 	swap.out.value:SetText(Money(pick.value))
 	swap.out.ShowItem = function()
 		GameTooltip:SetBagItem(pick.bag, pick.slot)
-		GameTooltip:AddLine(L["Deleted"], RED[1], RED[2], RED[3])
+		GameTooltip:AddLine(PYB.Sells(pick) and L["Sold"] or L["Deleted"], RED[1], RED[2], RED[3])
 	end
 	local gain = swap["in"]
 	if room then
@@ -353,33 +423,45 @@ local function ShowSwap(pick, loot, room)
 	swap:Show()
 end
 
--- A small arrow button (the kit's chevron, turned): steps through the loot. dir -1 or 1.
-local function Stepper(parent, dir)
-	local b = CreateFrame("Button", nil, parent)
-	b:SetSize(16, 16)
-	local chevron = b:CreateTexture(nil, "OVERLAY")
-	chevron:SetTexture(Kit.MEDIA .. "chevron")
-	chevron:SetAllPoints()
-	chevron:SetRotation(dir * math.pi / 2) -- the chevron points down; a quarter turn makes < or >
-	chevron:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
-	b:SetScript("OnEnter", function()
-		chevron:SetVertexColor(C.gold[1], C.gold[2], C.gold[3])
-	end)
-	b:SetScript("OnLeave", function()
-		chevron:SetVertexColor(C.dim[1], C.dim[2], C.dim[3])
-	end)
-	b:SetScript("OnClick", function()
-		PYB.StepLoot(dir)
-	end)
-	return b
+-- The header: PackYerBags' banner on the left, what the window is for and the free bag slots
+-- on the right.
+local function BuildHeader()
+	local header = CreateFrame("Frame", nil, frame)
+	header:SetPoint("TOPLEFT", 1, -1)
+	header:SetPoint("TOPRIGHT", -1, -1)
+	header:SetHeight(HEADER_H)
+	Kit.Tex(header, { 0, 0, 0, 0.35 }):SetAllPoints()
+	local banner = header:CreateTexture(nil, "ARTWORK")
+	banner:SetTexture(PYB.MEDIA .. "banner")
+	banner:SetTexCoord(0, 1, 0, 332 / 512)
+	banner:SetSize(BANNER_W, HEADER_H)
+	banner:SetPoint("LEFT", 2, 0)
+	frame.banner = banner
+	local line = Kit.Tex(header, C.gold, "ARTWORK")
+	line:SetHeight(1)
+	line:SetPoint("BOTTOMLEFT")
+	line:SetPoint("BOTTOMRIGHT")
+	line:SetAlpha(0.5)
+	local tagline = Kit.Text(header, 12, C.gold)
+	tagline:SetPoint("TOPRIGHT", -PAD - 2, -12)
+	tagline:SetJustifyH("RIGHT")
+	tagline:SetText(L["Bags full? Swap junk for loot."])
+	frame.tagline = tagline
+	local free = Kit.Text(header, 11, C.text)
+	free:SetPoint("TOPRIGHT", tagline, "BOTTOMRIGHT", 0, -5)
+	free:SetJustifyH("RIGHT")
+	frame.free = free
+	DragsWindow(header)
+	header:EnableMouse(true)
+	return header
 end
 
--- Creates the window: the loot line, the choice rows, the swap line and the Delete & Loot and
--- Cancel buttons. Movable, remembers where it was.
+-- Creates the window: the header, both sides, the swap line and the buttons. Movable,
+-- remembers where it was.
 local function BuildFrame()
 	local NAME = "PackYerBagsFrame"
 	frame = CreateFrame("Frame", NAME, UIParent)
-	frame:SetSize(WIDTH, HEIGHT)
+	frame:SetSize(WIDTH, TOP + 3 * (ROW_H + 2) + BOTTOM)
 	Kit.Tex(frame, C.bg):SetAllPoints()
 	Kit.Outline(frame, C.border)
 	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- above the settings window (DIALOG) when previewed from it
@@ -395,48 +477,32 @@ local function BuildFrame()
 	frame:SetClampedToScreen(true)
 	frame:Hide()
 	table.insert(UISpecialFrames, NAME)
-	frame.rows = {}
+	frame.rows, frame.lootRows = {}, {}
+	frame.header = BuildHeader()
 
-	-- Top: the loot. Hover for its tooltip. With several items on the corpse, < > steps through them.
-	local lootRow = CreateFrame("Button", nil, frame)
-	lootRow:SetSize(ROW_W, 36)
-	lootRow:SetPoint("TOPLEFT", PAD, -PAD)
-	lootRow.icon, lootRow.name, lootRow.value, lootRow.why = ItemLine(lootRow, 34)
-	lootRow:SetScript("OnEnter", function(self)
-		local loot = state.loot
-		if loot and not loot.makeRoom then
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			if loot.slot then
-				GameTooltip:SetLootItem(loot.slot)
-			else
-				GameTooltip:SetBagItem(loot.bag, loot.bagSlot) -- preview
-			end
-			GameTooltip:Show()
-		end
-	end)
-	lootRow:SetScript("OnLeave", function()
-		GameTooltip:Hide()
-	end)
-	DragsWindow(lootRow)
-	frame.lootButton = lootRow
-	frame.lootName, frame.lootValue, frame.lootWhy = lootRow.name, lootRow.value, lootRow.why
-	frame.lootNext = Stepper(lootRow, 1)
-	frame.lootNext:SetPoint("BOTTOMRIGHT", -2, 0)
-	frame.lootAt = Kit.Text(lootRow, 10, C.dim)
-	frame.lootAt:SetPoint("RIGHT", frame.lootNext, "LEFT", -2, 0)
-	frame.lootPrev = Stepper(lootRow, -1)
-	frame.lootPrev:SetPoint("RIGHT", frame.lootAt, "LEFT", -2, 0)
-	lootRow.why:SetPoint("RIGHT", frame.lootPrev, "LEFT", -6, 0)
-
+	-- The two sides' labels and the line between them.
+	local leftLabel = Kit.Text(frame, 10, C.dim)
+	leftLabel:SetPoint("TOPLEFT", PAD + 2, -HEADER_H - PAD)
+	frame.leftLabel = leftLabel
+	local rightLabel = Kit.Text(frame, 10, C.dim)
+	rightLabel:SetPoint("TOPLEFT", PAD + LEFT_W + GAP + 2, -HEADER_H - PAD)
+	rightLabel:SetText(L["From your bags"])
+	frame.rightLabel = rightLabel
 	local divider = Kit.Tex(frame, C.line, "ARTWORK")
-	divider:SetHeight(1)
-	divider:SetPoint("TOPLEFT", PAD, -ROWS_TOP + 4)
-	divider:SetPoint("TOPRIGHT", -PAD, -ROWS_TOP + 4)
+	divider:SetWidth(1)
+	divider:SetPoint("TOPLEFT", PAD + LEFT_W + GAP / 2, -HEADER_H - PAD)
+	divider:SetPoint("BOTTOMLEFT", PAD + LEFT_W + GAP / 2, PAD)
+
+	-- Under the loot: how many slots the bags have, for a reward that needs more than one.
+	local need = Kit.Text(frame, 10, C.dim)
+	need:SetWidth(LEFT_W - 8)
+	frame.need = need
 
 	-- Shown in place of the choices when nothing can be offered: what, why (when a setting holds
 	-- items back) and a way to the setting.
+	local x = PAD + LEFT_W + GAP
 	local empty = Kit.Text(frame, 12, C.text)
-	empty:SetPoint("TOPLEFT", PAD + 4, -ROWS_TOP - 6)
+	empty:SetPoint("TOPLEFT", x + 4, -TOP - 6)
 	empty:SetWidth(ROW_W - 8)
 	empty:SetText(L["Nothing in your bags is eligible for swapping."])
 	frame.empty = empty
@@ -452,31 +518,30 @@ local function BuildFrame()
 
 	-- A warning when everything on offer is worth more than the loot.
 	local warn = Kit.Text(frame, 10, RED)
-	warn:SetPoint("BOTTOMLEFT", PAD, 82)
+	warn:SetPoint("BOTTOMLEFT", x, 82)
 	warn:SetPoint("RIGHT", -PAD, 0)
 	warn:SetJustifyH("CENTER")
 	frame.warn = warn
 
 	-- A hint where the swap shows when nothing is picked yet.
 	local note = Kit.Text(frame, 10, C.gold)
-	note:SetPoint("BOTTOMLEFT", PAD, 54)
+	note:SetPoint("BOTTOMLEFT", x, 54)
 	note:SetPoint("RIGHT", -PAD, 0)
 	note:SetJustifyH("CENTER")
 	note:SetWordWrap(false)
 	frame.note = note
 	frame.swap = SwapLine(frame)
 
-	frame.ok = Kit.FlatButton(frame, L["Delete & Loot"], 120, function()
+	frame.ok = Kit.FlatButton(frame, L["Delete & Loot"], 130, function()
 		PYB.Confirm()
 	end)
 	frame.ok:SetHeight(24)
-	frame.ok:SetPoint("BOTTOM", 0, PAD)
-	frame.ok.label:SetTextColor(1, 0.55, 0.5) -- it deletes: a soft red, not the plain button text
-	local cancel = Kit.FlatButton(frame, L["Cancel"], 64, function()
+	frame.ok:SetPoint("BOTTOM", frame, "BOTTOMRIGHT", -PAD - RIGHT_W / 2, PAD)
+	local cancel = Kit.FlatButton(frame, L["Cancel"], 72, function()
 		PYB.Cancel()
 	end)
 	cancel:SetHeight(24)
-	cancel:SetPoint("BOTTOMRIGHT", -PAD - 8, PAD)
+	cancel:SetPoint("BOTTOMRIGHT", -PAD - 12, PAD)
 	frame.cancel = cancel
 	frame.grip = PYB.ScaleGrip(frame)
 	frame:SetScript("OnHide", function()
@@ -486,28 +551,71 @@ local function BuildFrame()
 	end)
 	frame:SetScale(PYB.Scale())
 	RestorePosition()
+	if PYB.Gamepad then
+		PYB.Gamepad.Register(frame)
+	end
 end
 
--- The loot row: the item (or "No room"), why it is wanted, and the < 1 of 3 > stepper when the
--- corpse holds several items.
-local function RenderLoot(loot, room)
-	frame.lootButton.icon.Set(loot.icon, not room and loot.quality or nil)
-	frame.lootName:SetText(room and L["No room in your bags"] or Label(loot))
-	frame.lootValue:SetText(room and "" or Worth(loot))
-	frame.lootWhy:SetText(room and L["A quest reward, mail or purchase did not fit."] or loot.priority or "")
-	local slots, at = {}, 1
-	if not room and loot.slot and not state.preview then
-		slots = PYB.LootSlots()
-		for i, s in ipairs(slots) do
-			if s == loot.slot then
-				at = i
-			end
+-- What needs room, said on the left: a quest reward, mail, a purchase...
+PYB.ROOM_WHY = {
+	QUEST = L["A quest reward won't fit."],
+	ACCEPT = L["The item this quest gives won't fit."],
+	MAIL = L["Your mail won't fit."],
+	BUY = L["Your purchase won't fit."],
+	TRADE = L["The trade won't fit."],
+	ROLL = L["Loot you roll on needs room."],
+	OTHER = L["Something didn't fit."],
+}
+
+-- The left side: everything on the corpse (the one being weighed picked), or what needs room.
+local function RenderLeft(loot, room)
+	local list
+	if room or state.preview or not loot.slot then
+		list = { loot }
+	else
+		list = PYB.LootList()
+		if #list == 0 then
+			list = { loot }
 		end
 	end
-	local several = #slots > 1
-	frame.lootAt:SetText(several and (L["%d of %d"]):format(at, #slots) or "")
-	frame.lootPrev:SetShown(several)
-	frame.lootNext:SetShown(several)
+	frame.leftLabel:SetText(room and L["Needs room"] or (state.preview and L["Preview"]) or L["On the corpse"])
+	local shown = math.min(#list, LOOT_MAX)
+	for i = 1, shown do
+		local item = list[i]
+		local row = LootRow(i)
+		row.item = item
+		if item.makeRoom then
+			row.icon.Set(item.icon, nil)
+			row.name:SetText(L["No room in your bags"])
+			row.value:SetText("")
+			row.why:SetText(PYB.ROOM_WHY[item.reason or "OTHER"] or PYB.ROOM_WHY.OTHER)
+		else
+			row.icon.Set(item.icon, item.quality)
+			row.name:SetText(Label(item))
+			row.value:SetText(Money(item.value))
+			row.why:SetText(item.priority or "")
+		end
+		row.selected:SetShown(item == loot or (item.slot ~= nil and item.slot == loot.slot))
+		row:Show()
+	end
+	for i = shown + 1, #frame.lootRows do
+		frame.lootRows[i]:Hide()
+		frame.lootRows[i].item = nil
+	end
+	local needText = ""
+	if room and (loot.need or 1) > 1 then
+		needText = L["Needs %d free slots. You have %d."]:format(loot.need, PYB.FreeSlots())
+	end
+	frame.need:ClearAllPoints()
+	frame.need:SetPoint("TOPLEFT", PAD + 4, -TOP - shown * (LOOT_H + 2) - 4)
+	frame.need:SetText(needText)
+	return shown
+end
+
+-- The header's free slot count: red at none.
+local function RenderFree()
+	local n = PYB.FreeSlots()
+	frame.free:SetText(L["Free bag slots: %s"]:format(n == 0 and "|cffff6060" .. n .. "|r" or tostring(n)))
 end
 
 -- The empty state: nothing to offer (and which setting holds items back), or still checking.
@@ -529,12 +637,26 @@ local function RenderEmpty(n)
 	frame.emptyOpen:SetShown(why ~= nil)
 end
 
+-- The main button's words: Delete & Loot, Delete (freeing a slot), Sell at a vendor, or the
+-- second click the "Ask twice" setting wants.
+local function ButtonText(pick, room)
+	local sell = PYB.Sells(pick)
+	if pick and state.armed == state.selected then
+		return sell and L["Sure? Sell"] or L["Sure? Delete"]
+	end
+	if room then
+		return sell and L["Sell"] or L["Delete"]
+	end
+	return sell and L["Sell & Loot"] or L["Delete & Loot"]
+end
+
 Render = function()
 	local loot = state.loot
-	frame:SetHeight(HEIGHT + (PYB.ChoiceCount() - 3) * (ROW_H + 2))
 	local room = loot.makeRoom
-	frame.ok.label:SetText(room and L["Delete"] or L["Delete & Loot"])
-	RenderLoot(loot, room)
+	local leftRows = RenderLeft(loot, room)
+	local height = math.max(PYB.ChoiceCount() * (ROW_H + 2), leftRows * (LOOT_H + 2) + 18)
+	frame:SetHeight(TOP + height + BOTTOM)
+	RenderFree()
 	local anyCheaper = false
 	for i, c in ipairs(state.choices) do
 		local row = ChoiceRow(i)
@@ -564,6 +686,10 @@ Render = function()
 	else
 		frame.swap:Hide()
 	end
+	frame.ok.label:SetText(ButtonText(pick, room))
+	frame.ok.label:SetTextColor(1, 0.55, 0.5) -- it deletes: a soft red, not the plain button text
+	-- Opened early (bags not full yet): the other button takes the loot without deleting anything.
+	frame.cancel.label:SetText(loot.early and L["Just loot"] or L["Cancel"])
 	if state.preview then
 		frame.warn:SetTextColor(C.dim[1], C.dim[2], C.dim[3])
 		frame.warn:SetText(L["Preview: nothing is deleted. Close it with Cancel."])

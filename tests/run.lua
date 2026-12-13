@@ -803,25 +803,25 @@ test("PackYerBags: the corner grip scales the window, keeps its top-left corner,
 	eq(ns.PYB.db.point[4], 500)
 end)
 
-test("PackYerBags: the < > beside the loot step through the items in the loot window", function()
+test("PackYerBags: everything on the corpse is listed on the left; a click weighs that item", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 802, 1, SCALE)
 	state.items[901] = HIDE
 	local ns = FullBags(state, 900, BILL)
 	local f = _G.PackYerBagsFrame
-	ok(not f.lootNext.shown, "one item: no arrows")
+	ok(f.lootRows[1].shown, "the bill is listed")
+	ok(not f.lootRows[2], "one item: one row")
 	table.insert(state.loot, { itemID = 901, count = 1 })
 	ns.PYB.Refresh()
-	eq(f.lootAt.text, "1 of 2")
-	ok(f.lootNext.shown and f.lootPrev.shown, "arrows shown")
-	f.lootNext.scripts.OnClick(f.lootNext)
-	eq(ns.PYB.state.loot.itemID, 901, "now weighs the second item")
-	eq(f.lootAt.text, "2 of 2")
-	f.lootNext.scripts.OnClick(f.lootNext)
-	eq(ns.PYB.state.loot.itemID, 900, "wraps around")
-	f.lootPrev.scripts.OnClick(f.lootPrev)
-	eq(ns.PYB.state.loot.itemID, 901, "and back")
-	eq(f.lootButton.scripts.OnClick, nil, "the loot row itself is not a hidden button")
+	ok(f.lootRows[2].shown, "the hide is listed too")
+	ok(f.lootRows[1].selected.shown and not f.lootRows[2].selected.shown, "the bill is the one weighed")
+	f.lootRows[2].scripts.OnClick(f.lootRows[2])
+	eq(ns.PYB.state.loot.itemID, 901, "now weighs the hide")
+	ok(f.lootRows[2].selected.shown, "and marks it")
+	ns.PYB.StepLoot(1)
+	eq(ns.PYB.state.loot.itemID, 900, "stepping still works (wraps around)")
+	eq(f.leftLabel.text, "On the corpse")
+	eq(f.rightLabel.text, "From your bags")
 end)
 
 test("After a swap the next item on the corpse is tried, and the window opens again if it does not fit", function()
@@ -936,15 +936,17 @@ test("PackYerBags: Cancel also closes the game's loot window", function()
 	_G.CloseLoot = nil
 end)
 
-test("PackYerBags: the window is a plain panel with no title bar or close button", function()
+test("PackYerBags: the window has PackYerBags' banner, the free slots and no close button", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 802, 1, SCALE)
 	FullBags(state, 900, BILL)
 	local f = _G.PackYerBagsFrame
 	eq(rawget(f, "template"), nil, "no ButtonFrameTemplate (title, portrait, X): the kit's flat look")
-	eq(rawget(f, "lootLabel"), nil, "no 'Trying to loot' label")
-	has(f.lootName.text, "Curved Yellow Bill")
-	has(f.lootValue.text, "3")
+	ok(f.banner, "the banner art is in the header")
+	has(f.tagline.text, "Swap junk for loot")
+	has(f.free.text, "Free bag slots: 25")
+	has(f.lootRows[1].name.text, "Curved Yellow Bill")
+	has(f.lootRows[1].value.text, "3")
 	eq(f.ok.label.text, "Delete & Loot")
 end)
 
@@ -1624,6 +1626,258 @@ test("settings: old page keys, the version and the other addons at the foot of t
 	eq(hits[1].key, "two", "table rows are found")
 	eq(#S:Find("note"), 1, "notes are searched")
 	eq(#S:Find("first"), 2, "a section finds itself and its rows")
+end)
+
+-- ---------------------------------------------------------------- ideas from other bag helpers
+
+-- Bags of `size` slots in all, every slot taken by Shiny Fish Scales (7c) except `free` of them.
+local function TightBags(state, size, free)
+	state.bags = { [0] = { size = size, family = 0, slots = {} } }
+	for slot = 1, size - free do
+		Mock.Put(state, 0, slot, 802, 1, SCALE)
+	end
+end
+
+local function Shown(name)
+	local f = CreateFrame("Frame", name)
+	_G[name] = f
+	f:Show()
+	return f
+end
+
+test("At a vendor the window sells the pick instead of deleting it (Sell at a vendor)", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = Mock.Login(state)
+	local sold = {}
+	C_Container.UseContainerItem = function(bag, slot)
+		sold[#sold + 1] = bag .. ":" .. slot
+		state.bags[bag].slots[slot] = nil
+	end
+	Shown("MerchantFrame")
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	ok(ns.PYB.IsShown(), "open")
+	eq(ns.PYB.state.loot.reason, "BUY", "a purchase did not fit")
+	local f = _G.PackYerBagsFrame
+	eq(f.ok.label.text, "Sell")
+	ns.PYB.Confirm()
+	eq(sold[1], "0:1", "sold to the vendor")
+	eq(#Mock.deleted, 0, "nothing deleted")
+	Mock.Fire("BAG_UPDATE_DELAYED")
+	ok(logHas(ns, "sold"), "logged as sold")
+	ok(not ns.PYB.IsShown(), "closed with a free slot")
+	ns.PYB.db.sell = false
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	Mock.Fire("UI_ERROR_MESSAGE", 3, ERR_INV_FULL)
+	eq(f.ok.label.text, "Delete", "setting off: deletes as before")
+	_G.MerchantFrame = nil
+end)
+
+test("Ask twice: Delete needs a second click for the qualities picked", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 806, 1, CLOAK)
+	state.savedDB = { version = 1, confirmQuality = 1 }
+	local ns = FullBags(state, 900, BILL)
+	local f = _G.PackYerBagsFrame
+	eq(ns.PYB.state.choices[1].itemID, 806)
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 0, "first click only asks")
+	eq(f.ok.label.text, "Sure? Delete")
+	ns.PYB.Confirm()
+	eq(#Mock.deleted, 1, "second click deletes")
+end)
+
+test("Keep at most: what is beyond the limit may be offered, whatever its kind", function()
+	local state = Mock.DefaultState()
+	local SHARD = { name = "Soul Shard", quality = 1, sellPrice = 0, classID = 15, maxStack = 1 }
+	for slot = 1, 3 do
+		Mock.Put(state, 0, slot, 6265, 1, SHARD)
+	end
+	local ns = FullBags(state, 900, BILL)
+	eq(#ns.PYB.state.choices, 0, "no price: never offered")
+	ns.PYB.Never()[6265] = "Soul Shard"
+	ns.PYB.SetLimit(6265, 1, "Soul Shard")
+	eq(ns.PYB.Never()[6265], nil, "a limit takes it off the never offer list")
+	eq(#ns.PYB.state.choices, 3, "any one of three may go: two would stay")
+	eq(ns.PYB.state.choices[1].kind, "EXTRA")
+	eq(ns.PYB.state.choices[1].value, 0)
+	ns.PYB.SetLimit(6265, 3, "Soul Shard")
+	eq(#ns.PYB.state.choices, 0, "all within the limit")
+	ns.PYB.SetLimit(6265, nil)
+	eq(ns.PYB.Limit(6265), nil, "removed")
+end)
+
+test("Take the best loot first: money and quest items, then the most valuable; a swap for the rest", function()
+	local state = Mock.DefaultState()
+	TightBags(state, 4, 1)
+	state.items[900], state.items[901], state.items[903] = BILL, HIDE, FUR
+	state.loot = { { itemID = 903, count = 1 }, { itemID = 900, count = 1 }, { itemID = 901, count = 1 } }
+	local ns = Mock.Login(state)
+	Mock.Fire("LOOT_OPENED", false)
+	eq(table.concat(Mock.looted, ","), "2", "only the bill (3s) fits")
+	ok(ns.PYB.IsShown(), "a swap for the best one left")
+	eq(ns.PYB.state.loot.itemID, 901, "the hide (90c)")
+	Mock.looted = {}
+	state.loot = { { itemID = 903, count = 1 }, { itemID = 900, count = 1, quest = 77 } }
+	ns.PYB.Close()
+	Mock.Fire("LOOT_OPENED", false)
+	eq(table.concat(Mock.looted, ","), "2", "a quest item comes first")
+	ns.PYB.Close()
+	Mock.looted = {}
+	Mock.Fire("LOOT_OPENED", true)
+	eq(#Mock.looted, 0, "autoloot: the game takes what fits itself")
+	ns.PYB.db.lootBest = false
+	Mock.Fire("LOOT_OPENED", false)
+	eq(#Mock.looted, 0, "turned off")
+end)
+
+test("Open early: with few free slots the window opens on loot, and Just loot takes it", function()
+	local state = Mock.DefaultState()
+	TightBags(state, 6, 2)
+	state.items[900] = BILL
+	state.loot = { { itemID = 900, count = 1 } }
+	state.savedDB = { version = 1, openAt = 2 }
+	local ns = Mock.Login(state)
+	Mock.Fire("LOOT_OPENED", false)
+	ok(ns.PYB.IsShown(), "opened early")
+	ok(ns.PYB.state.loot.early, "marked early")
+	local f = _G.PackYerBagsFrame
+	eq(f.cancel.label.text, "Just loot")
+	ns.PYB.Cancel()
+	eq(Mock.looted[1], 1, "looted without a delete")
+	eq(#Mock.deleted, 0)
+	ns.PYB.db.openAt = 1
+	state.loot = { { itemID = 900, count = 1 } }
+	Mock.Fire("LOOT_OPENED", false)
+	ok(not ns.PYB.IsShown(), "two free is more than one")
+end)
+
+test("Quest givers: a note when the rewards won't fit, and Make room keeps the window until they do", function()
+	local state = Mock.DefaultState()
+	TightBags(state, 4, 0)
+	Mock.Put(state, 0, 4, 804, 1, CLAW)
+	local ns = Mock.Login(state)
+	Shown("QuestFrame")
+	Shown("QuestFrameRewardPanel")
+	_G.GetQuestID = function()
+		return 5
+	end
+	_G.GetNumQuestRewards = function()
+		return 2
+	end
+	_G.GetNumQuestChoices = function()
+		return 0
+	end
+	_G.GetNumQuestItems = function()
+		return 1
+	end
+	_G.GetQuestItemLink = function(kind, i)
+		return kind == "required" and "|Hitem:804::|h[Chipped Claw]|h" or ("|Hitem:" .. (950 + i) .. "::|h[Reward]|h")
+	end
+	_G.GetQuestItemInfo = function()
+		return "x", 1, 1
+	end
+	Mock.Fire("QUEST_PROGRESS")
+	Mock.Fire("QUEST_COMPLETE")
+	local note = _G.PackYerBagsQuestNote
+	ok(note and note.shown, "the note shows")
+	has(note.text.text, "needs a free bag slot", "the claw handed in frees one of two")
+	note.button.scripts.OnClick(note.button)
+	ok(ns.PYB.IsShown(), "make room")
+	eq(ns.PYB.state.loot.reason, "QUEST")
+	eq(ns.PYB.state.loot.need, 1)
+	ns.PYB.db.questSpace = false
+	ns.PYB.UpdateQuestNote()
+	ok(not note.shown, "setting off")
+	_G.QuestFrame, _G.QuestFrameRewardPanel = nil, nil
+end)
+
+test("Full bags at a trade, a Need or Greed roll, or when a quest's item won't fit", function()
+	local state = Mock.DefaultState()
+	TightBags(state, 4, 1)
+	local ns = Mock.Login(state)
+	_G.GetTradeTargetItemInfo = function(i)
+		return i <= 2 and "Thing" or nil
+	end
+	Mock.Fire("TRADE_SHOW")
+	ok(ns.PYB.IsShown(), "two coming, one free")
+	eq(ns.PYB.state.loot.reason, "TRADE")
+	eq(ns.PYB.state.loot.need, 2)
+	ns.PYB.Close()
+	Mock.Put(state, 0, 4, 802, 1, SCALE)
+	Mock.Fire("START_LOOT_ROLL", 1)
+	eq(ns.PYB.state.loot.reason, "ROLL", "a roll with no room")
+	ns.PYB.Close()
+	state.loot = { { itemID = 802, count = 1 } }
+	Mock.Fire("LOOT_OPENED", true)
+	_G.GetGameMessageInfo = function(kind)
+		return kind == 401 and "ERR_QUEST_FAILED_BAG_FULL_S" or "OTHER"
+	end
+	Mock.Fire("UI_ERROR_MESSAGE", 401, "Quest failed: Inventory is full.")
+	eq(ns.PYB.state.loot.reason, "ACCEPT", "a quest's item, even with a corpse open")
+	_G.GetGameMessageInfo, _G.GetTradeTargetItemInfo = nil, nil
+end)
+
+test("Auction prices from Auctionator, then auxForever, then TradeSkillMaster", function()
+	local state = Mock.DefaultState()
+	Mock.Login(state)
+	local K = Kit()
+	_G.AuxForeverAPI = { GetLatestPrice = function(id)
+		return id == 1 and 500 or nil, 2
+	end }
+	_G.TSM_API = { GetCustomPriceValue = function(source, key)
+		return source == "DBMarket" and key == "i:2" and 700 or nil
+	end }
+	local p, age = K.AuctionPrice("PackYerBags", 1)
+	eq(p, 500)
+	eq(age, 2)
+	eq((K.AuctionPrice("PackYerBags", 2)), 700, "TSM when aux has none")
+	eq(K.AuctionPrice("PackYerBags", 3), nil)
+	eq(table.concat(K.AuctionSources(), ","), "auxForever,TradeSkillMaster")
+	_G.AuxForeverAPI, _G.TSM_API = nil, nil
+end)
+
+test("The minimap tooltip and the status page say how many bag slots are free", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local ns = Mock.Login(state)
+	local lines = {}
+	local tip = { AddLine = function(_, text)
+		lines[#lines + 1] = text
+	end }
+	ns.PYB.FillTooltip(tip)
+	has(table.concat(lines, "\n"), "Free bag slots: 25")
+	has(table.concat(ns.PYB.StatusLines(), "\n"), "vendor prices only")
+end)
+
+test("Controller: with the gamepad interface on, the window joins its navigation while open", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 802, 1, SCALE)
+	local shown, hidden = 0, 0
+	state.savedDB = { version = 1 }
+	local ns = Mock.Login(state)
+	_G.GamepadMode = { FrameControlsManager = {
+		FrameShown = function()
+			shown = shown + 1
+		end,
+		FrameHidden = function()
+			hidden = hidden + 1
+		end,
+	} }
+	_G.InputUtil = { IsGamepadUIEnabled = function()
+		return true
+	end }
+	local f = CreateFrame("Frame")
+	f.HookScript = function(self, script, fn)
+		self.scripts[script] = fn
+	end
+	ns.PYB.Gamepad.Register(f)
+	f:Show()
+	f.scripts.OnShow(f)
+	eq(shown, 1, "joined")
+	f:Hide()
+	eq(hidden, 1, "left")
+	_G.GamepadMode, _G.InputUtil = nil, nil
 end)
 
 print(("%d passed, %d failed"):format(passed, failed))
