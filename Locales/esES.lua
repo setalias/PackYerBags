@@ -121,6 +121,8 @@ ns.PYB.AddLocale("esES", {
 	["Show the swap window with what's in your bags"] = "Mostrar la ventana de cambio con lo que hay en tus bolsas",
 	["Status"] = "Estado",
 	["Still checking your bags. One moment."] = "Aún revisando tus bolsas. Un momento.",
+	["BagsNasty checks your bags again when combat ends."] = "BagsNasty revisará tus bolsas de nuevo al terminar el combate.",
+	["Your bags are checked again when combat ends."] = "Tus bolsas se revisarán de nuevo al terminar el combate.",
 	["Swap the minimap button's clicks"] = "Intercambiar los clics del botón del minimapa",
 	["Swap window"] = "Ventana de cambio",
 	["Swaps and errors"] = "Cambios y errores",

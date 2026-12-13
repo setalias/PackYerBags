@@ -241,12 +241,33 @@ function Assess.ForItem(itemID)
 	return Assess.ApplyMark(result or nil, itemID)
 end
 
--- True when the last scan looked at this item (verdict or not) and no newer scan is waiting (bag
--- or quest change, combat, quest data still loading). Until then nothing should act on it.
+-- Rescans that cannot turn a verdict the last scan gave into a wrong one: bags changing, quest
+-- progress, item data arriving, the bank. An item the last scan saw keeps its verdict through
+-- them (a new item has none yet). Any other reason (a quest taken, turned in or dropped, a level,
+-- a skill, the options) holds every verdict until the next scan.
+Assess.MINOR_RESCAN = {
+	BAG_UPDATE_DELAYED = true,
+	QUEST_LOG_UPDATE = true,
+	PLAYERBANKSLOTS_CHANGED = true,
+	["item data"] = true,
+	["bank opened"] = true,
+	["after combat"] = true,
+}
+
+-- Notes why a rescan was asked for (scan is the host's scanState): a reason not in MINOR_RESCAN
+-- marks the last scan's verdicts stale until the next scan clears it.
+function Assess.NoteRescan(scan, reason)
+	if type(scan) == "table" and not Assess.MINOR_RESCAN[reason] then
+		scan.stale = true
+	end
+end
+
+-- True when the last scan looked at this item (verdict or not), quest data was ready, and nothing
+-- since could have changed its verdict (Assess.NoteRescan). Until then nothing should act on it.
 function Assess.Judged(itemID)
 	local a = ns.snapshot and ns.snapshot.assessment
 	local scan = ns.scanState
-	if not a or not a.seen or (scan and (scan.queued or scan.waitingForCombat)) then
+	if not a or not a.seen or (scan and scan.stale) then
 		return false
 	end
 	local quest = a.quest and a.quest.state

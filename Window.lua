@@ -698,9 +698,15 @@ local function RenderEmpty(n)
 		return
 	end
 	local waiting = PYB.waiting
-	frame.empty:SetText(waiting and (PYB.BagsNastyJudges() and L["BagsNasty is still checking your bags. One moment."]
-		or L["Still checking your bags. One moment."])
-		or L["Nothing in your bags is eligible for swapping."])
+	local text = L["Nothing in your bags is eligible for swapping."]
+	if waiting and Kit.InCombat() then
+		text = PYB.BagsNastyJudges() and L["BagsNasty checks your bags again when combat ends."]
+			or L["Your bags are checked again when combat ends."]
+	elseif waiting then
+		text = PYB.BagsNastyJudges() and L["BagsNasty is still checking your bags. One moment."]
+			or L["Still checking your bags. One moment."]
+	end
+	frame.empty:SetText(text)
 	frame.empty:Show()
 	local why = not waiting and PYB.HeldBack() or nil
 	frame.emptyWhy:SetText(why or "")

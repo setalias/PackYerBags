@@ -1271,6 +1271,33 @@ test("An item BagsNasty has not judged yet is never offered (BagsNasty with Judg
 	eq(ChoiceIDs(ns), "850,804", "offered once judged")
 end)
 
+test("An item waiting for BagsNasty makes it judge the bags at once, except in combat", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	local judged = {}
+	local api = FakeBagsNasty({}, judged)
+	local scans = 0
+	api.ScanNow = function()
+		scans = scans + 1
+		judged[850] = true
+		_G.PackYerBags.OnVerdictsChanged()
+		return true
+	end
+	state.bagsNastyAPI = api
+	state.combat = true
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "", "not judged yet")
+	has(_G.PackYerBagsFrame.empty.text, "when combat ends", "in combat the window says when")
+	Mock.RunTimers()
+	eq(scans, 0, "BagsNasty reads nothing in combat")
+	state.combat = false
+	ns.PYB.Refresh()
+	has(_G.PackYerBagsFrame.empty.text, "still checking", "out of combat: one moment")
+	Mock.RunTimers()
+	eq(scans, 1, "asked to judge now")
+	eq(ChoiceIDs(ns), "850", "offered right after")
+end)
+
 test("Nothing is offered while BagsNasty catches up with a change", function()
 	local state = Mock.DefaultState()
 	Mock.Put(state, 0, 1, 850, 1, DULL)

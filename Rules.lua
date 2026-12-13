@@ -549,6 +549,9 @@ function PYB.Candidates(loot)
 	end
 	PYB.held = held
 	PYB.waiting = held.WAITING ~= nil
+	if PYB.waiting then
+		PYB.HurryJudge()
+	end
 	table.sort(out, function(a, b)
 		if a.tier ~= b.tier then
 			return a.tier < b.tier
@@ -568,6 +571,22 @@ function PYB.Candidates(loot)
 		return a.slot < b.slot
 	end)
 	return out
+end
+
+-- An item waits for the judge (BagsNasty, or PackYerBags' copy of its engine): ask it to judge
+-- the bags now rather than after its usual short wait. The new verdicts redo the open window
+-- (PYB.OnVerdictsChanged). Out of combat only, on the next frame, at most once a second.
+local hurriedAt = -math.huge
+function PYB.HurryJudge()
+	local judge = PYB.Judge()
+	local now = GetTime()
+	if not judge or type(judge.ScanNow) ~= "function" or Kit.InCombat() or now - hurriedAt < 1 then
+		return
+	end
+	hurriedAt = now
+	C_Timer.After(0, function()
+		pcall(judge.ScanNow)
+	end)
 end
 
 -- Settings that hold items back -> the window's line when nothing can be offered (%d items).

@@ -114,7 +114,7 @@ end
 
 local SCAN_DELAY = 0.5 -- seconds; bag and quest events come in bursts
 
-local scanState = { queued = false, waitingForCombat = false, token = 0 }
+local scanState = { queued = false, waitingForCombat = false, stale = true, token = 0 }
 ns.scanState = scanState
 
 -- Judges the bags now, unless the player is in combat: then after combat.
@@ -128,6 +128,7 @@ function ns.ScanNow()
 	end
 	scanState.queued = false
 	scanState.waitingForCombat = false
+	scanState.stale = false
 	local snapshot = ns.Scanner.Build()
 	local ok, err = pcall(ns.Assess.Run, snapshot)
 	if not ok then
@@ -144,11 +145,13 @@ function ns.ScanNow()
 	return snapshot
 end
 
--- Asks for a scan soon. Many requests in a short burst become one scan.
-function ns.RequestScan()
+-- Asks for a scan soon. Many requests in a short burst become one scan. reason: the event or
+-- the engine's word for why (Assess.NoteRescan: only some reasons hold the verdicts meanwhile).
+function ns.RequestScan(reason)
 	if not Brain.active then
 		return
 	end
+	ns.Assess.NoteRescan(scanState, reason)
 	if ns.InCombat() then
 		scanState.waitingForCombat = true
 		return
@@ -201,20 +204,20 @@ function Brain.Start()
 	ns.db = BrainDB()
 	Brain.active = true
 	for _, event in ipairs(Brain.RESCAN_EVENTS) do
-		ns.On(event, function()
-			ns.RequestScan()
+		ns.On(event, function(e)
+			ns.RequestScan(e)
 		end)
 	end
 	-- An item the client had not loaded yet has arrived: rescan when the last scan waited on it.
 	ns.On("GET_ITEM_INFO_RECEIVED", function(_, itemID)
 		local snap = ns.snapshot
 		if snap and snap.waiting and itemID and snap.waiting[itemID] then
-			ns.RequestScan()
+			ns.RequestScan("item data")
 		end
 	end)
 	ns.On("BANKFRAME_OPENED", function()
 		ns.bankOpen = true
-		ns.RequestScan()
+		ns.RequestScan("bank opened")
 	end)
 	ns.On("BANKFRAME_CLOSED", function()
 		ns.bankOpen = false
@@ -222,11 +225,11 @@ function Brain.Start()
 	ns.On("PLAYER_REGEN_ENABLED", function()
 		if scanState.waitingForCombat then
 			scanState.waitingForCombat = false
-			ns.RequestScan()
+			ns.RequestScan("after combat")
 		end
 	end)
 	ns.Notify("LOGIN")
-	ns.RequestScan()
+	ns.RequestScan("login")
 	return true
 end
 
@@ -239,10 +242,16 @@ function Brain.Verdict(itemID)
 	return a and a.byItem and a.byItem[itemID] or nil
 end
 
--- True when the last scan looked at this item and no newer scan is waiting (bag or quest
--- change, combat, quest data still loading). The engine's own answer, as BagsNastyAPI.Judged.
+-- True when the last scan looked at this item and nothing since could have changed its verdict
+-- (a quest taken or dropped, a level, quest data still loading). As BagsNastyAPI.Judged.
 function Brain.Judged(itemID)
 	return ns.Assess.Judged(itemID)
+end
+
+-- Judges the bags right now instead of after the usual short wait. Not in combat. True when it
+-- scanned. As BagsNastyAPI.ScanNow.
+function Brain.ScanNow()
+	return ns.ScanNow() ~= nil
 end
 
 -- True when the item is on the engine's always sell list (empty unless filled elsewhere).
