@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 ### Added
 - New swap window: everything on the corpse on the left (click one to weigh it), what could go from your bags on the right, with the PackYerBags banner and your free bag slots on top.
