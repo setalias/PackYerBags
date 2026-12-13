@@ -824,12 +824,20 @@ function Compat.Specialization()
 	return spec
 end
 
--- "Name-Realm", used only to keep each character's saved bank apart. Never exported.
+-- "Name-Realm" ("Name-Surname" on Forever), used only to keep each character's saved record
+-- apart. Never exported.
 function Compat.CharacterKey()
 	local name = String(UnitName("player"))
 	local realm = String(type(GetRealmName) == "function" and GetRealmName() or nil)
 	if not name or name == "Unknown" then
 		return nil
+	end
+	if not realm and type(UnitFullName) == "function" then
+		-- Forever has no realm names: a character is its first name and its surname, and
+		-- UnitFullName gives the surname where other clients give the realm.
+		local _, surname = UnitFullName("player")
+		surname = String(surname)
+		realm = surname ~= "" and surname or nil
 	end
 	return name .. "-" .. (realm or "?")
 end
