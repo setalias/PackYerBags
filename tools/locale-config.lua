@@ -2,6 +2,6 @@
 -- translation. Brain.lua and the BagsNasty engine show nothing of their own.
 return {
 	code = {
-		"Core.lua", "Rules.lua", "Loot.lua", "Window.lua", "Swap.lua", "Pages.lua", "Options.lua",
+		"Core.lua", "Rules.lua", "Loot.lua", "Window.lua", "Swap.lua", "Watch.lua", "Pages.lua", "Options.lua",
 	},
 }

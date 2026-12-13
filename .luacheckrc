@@ -70,6 +70,16 @@ read_globals = {
 	"ItemLocation",
 	"GetCoinTextureString",
 	"bit",
+	"Enum",
+	"GetGameMessageInfo",
+	"GetLootSlotType",
+	"GetNumQuestChoices",
+	"GetNumQuestItems",
+	"GetNumQuestRewards",
+	"GetQuestID",
+	"GetQuestItemInfo",
+	"GetQuestItemLink",
+	"GetTradeTargetItemInfo",
 }
 
 -- Translations: one text per line, however long. In the code, a translated text stays one

@@ -50,7 +50,11 @@ function PYB.Refresh()
 	end
 	local loot = state.loot
 	if loot and not loot.makeRoom then
+		local early = loot.early
 		loot = PYB.LootItem(loot.slot)
+		if loot then
+			loot.early = early
+		end
 	end
 	if not loot or loot.link ~= state.loot.link then
 		PYB.Close()
@@ -95,7 +99,7 @@ function PYB.StepLoot(dir)
 			at = i
 		end
 	end
-	PYB.Offer(slots[(at - 1 + dir) % #slots + 1])
+	PYB.Offer(slots[(at - 1 + dir) % #slots + 1], loot.early)
 end
 
 -- After a swap's loot has left the loot window: tries the next item still on the corpse, so the
@@ -115,25 +119,62 @@ function PYB.LootNext(cleared)
 	end
 end
 
--- Opens the window for one loot slot. Returns true when it opened.
-function PYB.Offer(slot)
+-- Opens the window for one loot slot. early: opened before the bags are full (the "Open early"
+-- setting), so the other button takes the loot without a delete. Returns true when it opened.
+function PYB.Offer(slot, early)
 	PYB.chain = nil
 	local loot = PYB.LootItem(slot)
 	if not loot then
 		return false
 	end
+	loot.early = early or nil
 	local choices = PYB.Choices(loot)
-	state.preview, state.waitPick = false, nil
+	state.preview, state.waitPick, state.armed = false, nil, nil
 	state.loot, state.choices, state.selected = loot, choices, PYB.DefaultPick(loot, choices)
 	Window.Show()
 	return true
 end
 
--- Bags full outside a loot window (quest reward, mail, purchase, craft): offer to delete the
--- cheapest junk to free one normal bag slot. Nothing is looted afterwards; the player tries again.
-function PYB.MakeRoom()
-	local room = { makeRoom = true, value = 0, family = 0, icon = "Interface\\Icons\\INV_Misc_Bag_08" }
-	state.preview, state.waitPick = false, nil
+-- What the bags are full for, when it is not loot: the window that is open (PYB.ROOM_WHY's codes).
+function PYB.RoomReason()
+	local function Shown(name)
+		local f = _G[name]
+		return type(f) == "table" and type(f.IsShown) == "function" and f:IsShown() == true
+	end
+	if Shown("MerchantFrame") then
+		return "BUY"
+	elseif Shown("QuestFrame") then
+		return "QUEST"
+	elseif Shown("MailFrame") or Shown("OpenMailFrame") then
+		return "MAIL"
+	elseif Shown("TradeFrame") then
+		return "TRADE"
+	end
+	return "OTHER"
+end
+
+-- True when the window sells the pick rather than deleting it: a vendor is open, the "Sell at a
+-- vendor" setting is on, the window frees a slot (not loot) and the vendor pays for the item.
+function PYB.Sells(pick)
+	if not pick or not state.loot or not state.loot.makeRoom or PYB.db.sell == false or state.preview then
+		return false
+	end
+	local merchant = _G.MerchantFrame
+	if type(merchant) ~= "table" or type(merchant.IsShown) ~= "function" or not merchant:IsShown() then
+		return false
+	end
+	local facts = Kit.ItemFacts(pick.itemID)
+	return facts ~= nil and (facts.sellPrice or 0) > 0
+end
+
+-- Bags full outside a loot window (quest reward, mail, purchase, trade, roll): offer the
+-- cheapest junk to free a normal bag slot. Nothing is looted afterwards; the player tries again.
+-- reason: a PYB.ROOM_WHY code (worked out from the open windows when left out). need: how many
+-- free slots are wanted in all; the window stays until there are that many.
+function PYB.MakeRoom(reason, need)
+	local room = { makeRoom = true, value = 0, family = 0, icon = PYB.ICON, reason = reason or PYB.RoomReason(),
+		need = math.max(1, need or 1) }
+	state.preview, state.waitPick, state.armed = false, nil, nil
 	state.loot, state.choices = room, PYB.Choices(room)
 	state.selected = PYB.DefaultPick(room, state.choices)
 	Window.Show()
@@ -169,7 +210,16 @@ end
 -- The Cancel button: closes the window, and the game's loot window with it when the window was
 -- for loot, so one Cancel leaves the corpse.
 function PYB.Cancel()
-	local fromLoot = state.loot ~= nil and not state.loot.makeRoom and not state.preview
+	local loot = state.loot
+	local fromLoot = loot ~= nil and not loot.makeRoom and not state.preview
+	if fromLoot and loot.early then
+		-- Opened early: this button is "Just loot". The bags still have room.
+		PYB.Close()
+		if loot.slot and type(LootSlot) == "function" then
+			LootSlot(loot.slot)
+		end
+		return
+	end
 	PYB.Close()
 	if fromLoot and PYB.lootOpen and type(CloseLoot) == "function" then
 		pcall(CloseLoot)
@@ -232,6 +282,45 @@ function PYB.Confirm()
 		Fail((L["%s was not deleted: %s. Have another look."]):format(Label(pick), PYB.WHY[why] or L["not on offer now"]))
 		return
 	end
+	-- "Ask twice": the first click only arms the button.
+	if PYB.MustConfirm(pick) and state.armed ~= state.selected then
+		state.armed = state.selected
+		Window.Render()
+		local armed = state.selected
+		C_Timer.After(PYB.ARMED, function()
+			if state.armed == armed then
+				state.armed = nil
+				Window.Render()
+			end
+		end)
+		return
+	end
+	state.armed = nil
+	if PYB.Sells(pick) then
+		local CC = C_Container
+		local use = type(CC) == "table" and CC.UseContainerItem or _G.UseContainerItem
+		if type(use) ~= "function" then
+			Fail(L["this game client does not let addons sell items."])
+			return
+		end
+		state.pending = { guid = guid, pick = pick, loot = loot, started = GetTime(), sold = true }
+		-- restricted-ok: only ever runs from the button, the player's own click, at an open vendor.
+		local okSell, errSell = pcall(use, pick.bag, pick.slot)
+		if not okSell then
+			Fail(L["the game refused the sale (%s). Nothing was sold."]:format(tostring(errSell)))
+			return
+		end
+		Window.Busy()
+		C_Timer.After(PYB.WAIT, function()
+			if state.pending and state.pending.guid == guid then
+				Fail((L["the vendor did not take %s. Nothing was sold."]):format(Label(pick)))
+				if Window.IsShown() then
+					PYB.Refresh()
+				end
+			end
+		end)
+		return
+	end
 	local C = C_Item
 	-- restricted-ok: only checks that the function exists.
 	if type(C) ~= "table" or type(C.DeleteItem) ~= "function" then
@@ -276,8 +365,14 @@ function PYB.OnBagsChanged()
 	end
 	state.pending = nil
 	if p.loot.makeRoom then
-		PYB.Log((L["%s: deleted %s (%s). One slot free: try again."]):format(PYB.NAME, Label(p.pick),
+		PYB.Log(((p.sold and L["%s: sold %s (%s). One slot free: try again."])
+			or L["%s: deleted %s (%s). One slot free: try again."]):format(PYB.NAME, Label(p.pick),
 			Kit.MoneyText(p.pick.value)))
+		-- A reward that needs more than one slot: stay until there are enough.
+		if PYB.FreeSlots() < (p.loot.need or 1) and state.loot == p.loot then
+			PYB.Refresh()
+			return
+		end
 		PYB.Close()
 		return
 	end
@@ -317,13 +412,19 @@ function PYB.Setup()
 			PYB.Close()
 		end
 	end)
-	PYB.On("UI_ERROR_MESSAGE", function(_, _, message)
-		if not PYB.Enabled() or state.pending or message ~= ERR_INV_FULL then
+	PYB.On("UI_ERROR_MESSAGE", function(_, kind, message)
+		if not PYB.Enabled() or state.pending then
 			return
 		end
-		if not PYB.lootOpen then
+		-- "<Quest> failed: Inventory is full." when accepting a quest that hands out an item.
+		local questFull = type(GetGameMessageInfo) == "function"
+			and select(2, pcall(GetGameMessageInfo, kind)) == "ERR_QUEST_FAILED_BAG_FULL_S"
+		if message ~= ERR_INV_FULL and not questFull then
+			return
+		end
+		if not PYB.lootOpen or questFull then
 			if PYB.db.makeRoom ~= false and not PYB.IsShown() then
-				PYB.MakeRoom()
+				PYB.MakeRoom(questFull and "ACCEPT" or nil)
 			end
 			return
 		end
@@ -335,6 +436,17 @@ function PYB.Setup()
 	PYB.On("BAG_UPDATE_DELAYED", function()
 		PYB.OnBagsChanged()
 	end)
+	-- A vendor opening or closing turns Delete into Sell and back.
+	for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED" }) do
+		PYB.On(event, function()
+			if PYB.IsShown() and not state.pending then
+				Window.Render()
+			end
+		end)
+	end
+	if PYB.SetupWatch then
+		PYB.SetupWatch()
+	end
 	for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE" }) do
 		PYB.On(event, function()
 			pcall(PYB.ScanProfession)

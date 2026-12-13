@@ -31,7 +31,12 @@ PYB.ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 -- Every saved setting and its default.
 PYB.DEFAULTS = {
 	enabled = true, -- offer a swap when bags are full while looting
-	makeRoom = true, -- also when a quest reward, mail or purchase won't fit
+	makeRoom = true, -- also when a quest reward, mail, trade, roll or purchase won't fit
+	openAt = 0, -- also open on loot with this many free slots or fewer (0: only when full)
+	lootBest = true, -- when not all the loot fits: take quest items and the most valuable first
+	questSpace = true, -- a note at quest givers when a reward won't fit
+	sell = true, -- with a vendor open, sell the pick instead of deleting it
+	confirmQuality = 5, -- Delete needs a second click from this quality up (5: never)
 	lootMove = true, -- the game's loot window can be dragged and opens where it was left
 	-- What can be offered. Gear by quality (0 grey to 3 blue; epic and up never).
 	gear0 = true,
@@ -129,6 +134,9 @@ local function Prepare(db)
 	end
 	if type(db.never) ~= "table" then
 		db.never = {}
+	end
+	if type(db.limits) ~= "table" then
+		db.limits = {} -- [itemID] = { name, n }: keep at most n, the rest may be offered
 	end
 	-- The default went from 3 to 7 items offered: a saved 3 was the old default, so it moves once.
 	if not db.choices7 then

@@ -15,7 +15,34 @@ end
 -- Swap window: when it opens, how it looks, and the game's own loot window.
 local function BuildSwap(page)
 	page:Section(L["When it opens"])
-	page:Toggle("makeRoom", L["Also for quest rewards, mail and purchases"], L["Frees one slot, then you try again."])
+	page:Toggle("makeRoom", L["Also for quest rewards, mail, trades, rolls and purchases"],
+		L["Frees a slot, then you try again."])
+	page:Slider(L["Open early"], L["When you open a corpse with this few free slots left. Not with autoloot."], 0, 5, 1,
+		function()
+			return tonumber(PYB.db.openAt) or 0
+		end,
+		function(v)
+			PYB.db.openAt = v
+		end,
+		function(v)
+			return v == 0 and L["Off"] or (v == 1 and L["1 slot"] or L["%d slots"]:format(v))
+		end)
+	page:Toggle("lootBest", L["Take the best loot first"],
+		L["When not all of it fits: quest items, then the most valuable. Not with autoloot."])
+	page:Toggle("questSpace", L["Bag space at quest givers"], L["A note under the quest window when a reward won't fit."])
+	page:Toggle("sell", L["Sell at a vendor"], L["With a vendor open, Sell takes the place of Delete."])
+	page:Dropdown(L["Ask twice"], L["Delete needs a second click for these."], function()
+		return {
+			{ 5, L["Never"] },
+			{ 2, "|cff1eff00" .. L["Green and better"] .. "|r" },
+			{ 1, L["White and better"] },
+			{ 0, L["Everything"] },
+		}
+	end, function()
+		return tonumber(PYB.db.confirmQuality) or 5
+	end, function(v)
+		PYB.db.confirmQuality = v
+	end)
 	page:Section(L["Window"])
 	page:Slider(L["Window size"], nil, 50, 150, 5,
 		function()
@@ -119,7 +146,8 @@ local function BuildOffer(page)
 		or L["Never offered: quest items you still need, keys, bags, recipes, gems, pets, mounts, and anything on your never offer list."]) -- luacheck: no max line length
 end
 
--- Never offer: the items the player took out of the window by right-click.
+-- Never offer: the items the player took out of the window by right-click, and the ones they
+-- keep only so many of.
 local function BuildNever(page)
 	if PYB.HasBagsNasty() then
 		page:Text(L["With BagsNasty, right-click in the swap window adds to \"%s\" instead. Items already here stay protected."] -- luacheck: no max line length
@@ -136,13 +164,32 @@ local function BuildNever(page)
 		end,
 		changed = function() end,
 	})
+	page:Section(L["Keep at most"])
+	page:Text(L["Right-click an item in the swap window to keep only a few. What is beyond that may be offered."])
+	PYB.limitRows = page:ItemList({ -- for tests
+		map = PYB.Limits,
+		name = function(id, entry)
+			return Kit.ItemName(id, type(entry) == "table" and type(entry.name) == "string" and entry.name or nil)
+		end,
+		note = function(entry)
+			return type(entry) == "table" and L["keep %d"]:format(tonumber(entry.n) or 0) or ""
+		end,
+		summary = function(n)
+			return n == 0 and L["No limits yet."]
+				or (n == 1 and L["%d item with a limit."] or L["%d items with a limit."]):format(n)
+		end,
+		changed = function()
+			PYB.Changed()
+		end,
+	})
 end
 
 -- One line per thing PackYerBags works with, and whether it is there.
 function PYB.StatusLines()
-	local auctionator = type(Auctionator) == "table" and type(Auctionator.API) == "table"
+	local sources = Kit.AuctionSources()
 	local lines = {
-		auctionator and L["Auctionator: found, auction prices count"] or L["Auctionator: not installed, vendor prices only"],
+		#sources > 0 and L["Auction prices from %s"]:format(table.concat(sources, ", "))
+			or L["No auction addon (Auctionator, auxForever, TSM): vendor prices only"],
 		PYB.PawnReady() and L["Pawn: found, upgrades are kept"] or L["Pawn: not installed"],
 		_G.BagsNastyAPI and L["BagsNasty: found, its Sell and Trash items can be offered"] or L["BagsNasty: not installed"],
 	}
@@ -203,7 +250,7 @@ PYB.PAGES = {
 		build = BuildSwap, db = DB },
 	{ key = "offer", label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
 		build = BuildOffer, db = DB },
-	{ key = "never", label = L["Never offer"], subtitle = L["Items the swap window never shows."],
+	{ key = "never", label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
 		build = BuildNever, db = DB },
 }
 

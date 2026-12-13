@@ -8,11 +8,16 @@ Languages: English, Deutsch, Français, Español.
 
 ## Features
 
-* **Swap in one click.** Loot on top, your junk below, each with its value.
+* **Swap in one click.** The loot on the left, your junk on the right, each with its value.
+* **Sell at a vendor.** A purchase won't fit? Sell the junk instead of deleting it.
+* **Best loot first.** Not everything fits? Quest items and the most valuable go in first.
+* **Open early.** Optional: pops up while a few slots are still free.
+* **Quest rewards.** A note at the quest giver when the reward won't fit.
+* **Keep at most.** Keep 10 Soul Shards, offer the rest.
 * **Junk first.** Trash and grey junk before anything still worth having.
-* **Pick how many.** Three items by default, up to ten.
+* **Pick how many.** Seven items by default, from one to ten.
 * **Honest about value.** If nothing is cheaper than the loot, it says so and picks nothing.
-* **Auction prices.** Recent Auctionator prices count when installed.
+* **Auction prices.** Recent Auctionator, auxForever or TSM prices count when installed.
 * **You choose what can go.** Gear by quality, trade goods, white consumables and junk.
 * **Never the wrong thing.** Never Pawn upgrades, set pieces, uncollected looks, keys, bags, recipes, gems, pets or mounts.
 * **Knows your quest items.** BagsNasty's smarts are built in. With QuestieDB, finished quest items can go.
@@ -21,13 +26,13 @@ Languages: English, Deutsch, Français, Español.
 * **Several items?** The next one is tried by itself. Or step through them with the arrows.
 * **Profession bags.** Herb bags and other profession bags are understood.
 * **Never offer.** Right-click an item and it's never offered again.
-* **Not just loot.** Quest reward, mail or purchase won't fit? It frees one slot.
+* **Not just loot.** Quest reward, mail, trade, roll or purchase won't fit? It frees a slot.
 * **Movable loot window.** The game's loot window opens where you left it.
 * **Works with BagsNasty.** With BagsNasty installed, its verdicts and Always keep list decide.
 * **One addon is enough.** BagsNasty bundles PackYerBags. Have both? One button, one settings window.
 * **One switch.** The power button turns all of it off.
 * **Quiet.** No chat spam. Swaps and errors go to `/pyb log`.
-* **Key binding, minimap button and AddOn Compartment entry.**
+* **Key binding, minimap button, AddOn Compartment entry and controller support.**
 
 ## Getting started
 
@@ -56,7 +61,7 @@ Settings: left-click the minimap button, or type `/pyb`. With BagsNasty installe
 
 **Do I need BagsNasty for the quest smarts?** No. PackYerBags makes the same calls on its own. BagsNasty adds what you see: verdicts on tooltips, bag marks and a list of what to sell or trash.
 
-**Does it need other addons?** No. QuestieDB, Auctionator, Pawn and BagsNasty make it smarter when installed. Without QuestieDB, quest items are kept.
+**Does it need other addons?** No. QuestieDB, Auctionator (or auxForever or TSM), Pawn and BagsNasty make it smarter when installed. Without QuestieDB, quest items are kept.
 
 ## License
 

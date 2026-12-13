@@ -15,7 +15,7 @@
 ## X-Curse-Project-ID: 1856462
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## IconTexture: Interface\Icons\INV_Misc_Bag_08
-## OptionalDeps: QuestieDB, Auctionator, Pawn, BagsNasty
+## OptionalDeps: QuestieDB, Auctionator, auxForever, TradeSkillMaster, Pawn, BagsNasty
 ## SavedVariables: PackYerBagsDB
 
 Libs\LibStub\LibStub.lua
@@ -45,5 +45,7 @@ Rules.lua
 Loot.lua
 Window.lua
 Swap.lua
+Watch.lua
+Gamepad.lua
 Pages.lua
 Options.lua
