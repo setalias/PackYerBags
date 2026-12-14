@@ -10,6 +10,10 @@ manual-changelog:
 required-dependencies:
   - questiedb
 
+# Listed as optional on CurseForge: its verdicts and Always keep list decide when installed.
+optional-dependencies:
+  - bagsnasty
+
 ignore:
   - README.md
   - tests

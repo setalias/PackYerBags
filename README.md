@@ -39,7 +39,7 @@ Languages: English, Deutsch, Français, Español.
 2. Fill your bags and loot something. The window opens by itself.
 3. Try it without risk: right-click the minimap button for a preview that never deletes.
 
-Settings: left-click the minimap button, or type `/pyb`. With BagsNasty installed, they are in BagsNasty's settings under PackYerBags.
+Settings: left-click the minimap button, or type `/pyb`.
 
 ## Commands
 
@@ -56,7 +56,7 @@ Settings: left-click the minimap button, or type `/pyb`. With BagsNasty installe
 
 **What if my bags shift while the window is open?** It checks the exact item again before deleting, by its unique id, along with its quest flags and BagsNasty's verdict. If anything changed, nothing is deleted and the window shows the new choices.
 
-**I have BagsNasty. Do I need this too?** No, BagsNasty includes PackYerBags. If you install both, only one copy runs, BagsNasty's minimap button and settings window cover it, and your settings come over from BagsNasty the first time.
+**I have BagsNasty. Do I need this too?** Yes, for the loot swap. Since BagsNasty 2.8 PackYerBags is no longer built into it. Install PackYerBags and your settings and Never list come over from BagsNasty the first time it starts.
 
 **Do I need BagsNasty for the quest smarts?** No. PackYerBags makes the same calls on its own. BagsNasty adds what you see: verdicts on tooltips, bag marks and a list of what to sell or trash.
 
