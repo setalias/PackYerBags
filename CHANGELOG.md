@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - Items on BagsNasty's new Always sell list are offered first when your bags are full, alongside junk (needs BagsNasty 2.8). Your Never offer list still wins.
 - Looting with full bags no longer gets stuck on "BagsNasty is still checking your bags". Items already judged are offered at once, and anything new is judged on the spot. In combat the window says the bags are checked again when combat ends.
 - Without BagsNasty: quest items whose quests are all done count as Trash even when they have a Use: line or a cooldown (Beacon Torch), so they are offered first when your bags are full. Summoning items and keys are still left to you.
+- Without BagsNasty: a quest item with something inside (a lockbox, a pack of supplies) is never offered as Trash after its quest.
 - New icon: painted art (an overstuffed bag) replaces the lettered badge on the minimap button, in the AddOns list and in the settings menu.
 
 ## 1.4.1
