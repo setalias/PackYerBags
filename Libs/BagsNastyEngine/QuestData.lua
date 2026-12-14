@@ -907,6 +907,19 @@ function QuestData.Context(snapshot)
 	function ctx.Turnin(questID)
 		return QuestData.Turnin(questID, snapshot.character and snapshot.character.faction)
 	end
+	-- How many of an item the character carries (bags and keyring, not the bank).
+	local carried
+	function ctx.Carried(itemID)
+		if not carried then
+			carried = {}
+			for _, g in ipairs(type(snapshot.groups) == "table" and snapshot.groups or {}) do
+				if g.itemID then
+					carried[g.itemID] = (carried[g.itemID] or 0) + (tonumber(g.count) or 0)
+				end
+			end
+		end
+		return carried[itemID] or 0
+	end
 	-- QuestieDB's own enums (LibQuestieDB.Enum, not the game's Enum table).
 	local function LibEnum(name)
 		local lib = LibQuestieDB

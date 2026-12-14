@@ -872,6 +872,7 @@ function Compat.Character()
 		faction = String(faction),
 		skills = Compat.Skills(),
 		specialization = Compat.Specialization(),
+		money = Number(Global("GetMoney") and Global("GetMoney")()), -- copper
 	}
 end
 

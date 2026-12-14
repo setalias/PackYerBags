@@ -410,3 +410,19 @@ Data.SEASONAL_QUESTS = {
 	[4822] = "Children's Week", -- You Scream, I Scream...
 	[5502] = "Children's Week", -- A Warden of the Horde
 }
+
+-- What a repeatable turn-in really asks for, where QuestieDB leaves out the numbers or the
+-- gold: [questID] = { items = { [itemID] = count }, money = copper }. The bag "?" only shows
+-- when all of it is carried (Engine.RepeatNow). From Wowhead's Forever quest pages, 2026-12-14.
+local LIBRAM_GOLD = 300000 -- 30 gold
+Data.TURNIN_NEEDS = {
+	[4463] = { items = { [11754] = 1, [11752] = 1, [8424] = 1, [11732] = 1 }, money = LIBRAM_GOLD }, -- Rumination
+	[4481] = { items = { [11754] = 1, [8411] = 1, [11733] = 1, [11952] = 4 }, money = LIBRAM_GOLD }, -- Constitution
+	[4482] = { items = { [11754] = 1, [11734] = 1, [11564] = 4, [11753] = 1 }, money = LIBRAM_GOLD }, -- Tenacity
+	[4483] = { items = { [11754] = 1, [11567] = 4, [11751] = 1, [11736] = 1 }, money = LIBRAM_GOLD }, -- Resilience
+	[4484] = { items = { [11754] = 1, [11737] = 1, [11951] = 4, [11563] = 4 }, money = LIBRAM_GOLD }, -- Voracity
+	[7483] = { items = { [18332] = 1, [18335] = 1, [14344] = 2, [12938] = 2 } }, -- Libram of Rapidity
+	[7484] = { items = { [18333] = 1, [18335] = 1, [14344] = 4, [12753] = 2 } }, -- Libram of Focus
+	[7485] = { items = { [18334] = 1, [18335] = 1, [14344] = 2, [12735] = 1 } }, -- Libram of Protection
+	[98685] = { items = { [282712] = 1, [18335] = 1, [14344] = 2, [12363] = 1 } }, -- Libram of Binding
+}

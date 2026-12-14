@@ -56,6 +56,7 @@ Engine.HAND = Data.HAND
 Engine.PROTECTED = Data.PROTECTED
 Engine.KEPT_FOR = Data.KEPT_FOR
 Engine.SEASONAL_QUESTS = Data.SEASONAL_QUESTS
+Engine.TURNIN_NEEDS = Data.TURNIN_NEEDS
 local EVENT_SORTS = Data.EVENT_SORTS
 
 -- The holiday or event a quest belongs to: its name ("Darkmoon Faire", "Children's Week"), true
@@ -1069,6 +1070,75 @@ function Engine.DeliverNow(questID, item, ctx)
 	return false
 end
 
+-- What a quest asks to be handed in: { [itemID] = count }, money (copper or nil), or nil when
+-- that is not known for sure. A hand entry (TURNIN_NEEDS) wins. Otherwise QuestieDB's item
+-- objectives, only when each gives its count (it often does not, and never lists gold).
+local function TurninNeeds(questID, q)
+	local hand = Engine.TURNIN_NEEDS and Engine.TURNIN_NEEDS[questID]
+	if hand then
+		return hand.items, hand.money
+	end
+	local objectives = q.objectives
+	if type(objectives) ~= "table" then
+		return nil
+	end
+	for kind, list in pairs(objectives) do
+		if kind ~= 3 and type(list) == "table" and next(list) ~= nil then
+			return nil
+		end
+	end
+	local items = objectives[3]
+	if type(items) ~= "table" or next(items) == nil then
+		return nil
+	end
+	local out = {}
+	for _, entry in pairs(items) do
+		local id = type(entry) == "table" and entry[1] or nil
+		local need = type(entry) == "table" and tonumber(entry[2]) or nil
+		if type(id) ~= "number" or not need then
+			return nil
+		end
+		out[id] = (out[id] or 0) + need
+	end
+	return out, nil
+end
+
+-- A repeatable turn-in (Libram of Resilience, Arcanum quests) the character can hand in right
+-- now: this item is carried, everything the quest asks for is known (TurninNeeds) and carried in
+-- the numbers asked, with the gold, the same NPC gives and takes it, and nothing the character
+-- can't be sure of stands in the way (level, prerequisites, a skill or reputation).
+function Engine.RepeatNow(questID, item, ctx)
+	local q = ctx.Quest(questID)
+	if not q or not ctx.Carried or item.location == "bank" then
+		return false
+	end
+	if not (ctx.character and ctx.character.level) or Unmet(q, ctx) then
+		return false
+	end
+	local needs, money = TurninNeeds(questID, q)
+	if not needs or not needs[item.itemID] then
+		return false
+	end
+	if money and (tonumber(ctx.character.money) or 0) < money then
+		return false
+	end
+	for id, need in pairs(needs) do
+		if ctx.Carried(id) < need then
+			return false
+		end
+	end
+	local takers = {}
+	for _, npc in ipairs(NpcList(q.finishedBy)) do
+		takers[npc] = true
+	end
+	for _, npc in ipairs(NpcList(q.startedBy)) do
+		if takers[npc] then
+			return true
+		end
+	end
+	return false
+end
+
 local DELIVERED_ROLES = { objective = true, required = true, provided = true }
 
 -- True when taking this banked item out would finish a quest in the log (one the item is
@@ -1118,6 +1188,8 @@ function Engine.ReadyTurnin(result, item, ctx)
 				ready = ready or (entry ~= nil and BankFinishes(entry, item))
 			elseif q.role == "objective" and (q.state == "OPEN" or q.state == "OUTLEVELED") then
 				ready = Engine.DeliverNow(q.questID, item, ctx)
+			elseif q.role == "objective" and q.state == "REPEATABLE" then
+				ready = Engine.RepeatNow(q.questID, item, ctx)
 			end
 		end
 		if ready then
