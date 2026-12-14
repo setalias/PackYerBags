@@ -556,15 +556,15 @@ local function BuildFrame()
 	frame.note = note
 	frame.swap = SwapLine(frame)
 
-	frame.ok = Kit.FlatButton(frame, L["Delete & Loot"], 130, function()
+	-- The kit's footer style: the main action is the one real button, Cancel is quiet words.
+	frame.ok = Kit.PrimaryButton(frame, L["Delete & Loot"], 130, function()
 		PYB.Confirm()
 	end)
 	frame.ok:SetHeight(24)
-	local cancel = Kit.FlatButton(frame, L["Cancel"], 72, function()
+	local cancel = Kit.TextLink(frame, L["Cancel"], function()
 		PYB.Cancel()
 	end)
-	cancel:SetHeight(24)
-	cancel:SetPoint("BOTTOMRIGHT", -PAD - 12, PAD)
+	cancel:SetPoint("BOTTOMRIGHT", -PAD - 12, PAD + 1)
 	frame.cancel = cancel
 	frame.grip = PYB.SizeGrip(frame)
 	frame:SetScript("OnHide", function()
