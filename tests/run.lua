@@ -1440,16 +1440,22 @@ test("right-click menus open above our windows, and give the strata back when th
 	function menu:SetFrameStrata(s) self.strata = s end
 	function menu:GetFrameStrata() return self.strata end
 	function menu:HookScript(event, fn) self.hooks[event] = fn end
-	local built
+	local built, acquired
 	_G.MenuUtil = { CreateContextMenu = function(owner, gen)
 		built = owner
-		gen(owner, { CreateTitle = function() end, CreateButton = function() end })
+		gen(owner, { CreateTitle = function() end, CreateButton = function() end,
+			AddMenuAcquiredCallback = function(_, fn) acquired = fn end })
 		return menu
 	end }
 	ok(Kit().ContextMenu("row", function() end), "opened")
 	_G.MenuUtil = nil
 	eq(built, "row")
 	eq(menu.strata, "TOOLTIP", "above FULLSCREEN_DIALOG windows")
+	-- A submenu is its own frame, opened later: the game tells the root's callback, which lifts it.
+	local sub = { strata = "FULLSCREEN_DIALOG", hooks = {} }
+	sub.SetFrameStrata, sub.GetFrameStrata, sub.HookScript = menu.SetFrameStrata, menu.GetFrameStrata, menu.HookScript
+	acquired(sub)
+	eq(sub.strata, "TOOLTIP", "the submenu too")
 	menu.hooks.OnHide(menu)
 	eq(menu.strata, "FULLSCREEN_DIALOG", "the shared menu frame gets its strata back")
 	eq(Kit().ContextMenu("row", function() end), false, "no menus on this client")
