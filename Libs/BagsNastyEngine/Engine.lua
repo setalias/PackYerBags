@@ -463,7 +463,7 @@ end
 
 -- True for a quest-class item: its use (a marker to place, a disguise for a quest) only served
 -- the quest (Beacon Torch: "Place in the doorway ... (2 Min Cooldown)"). Once every quest that
--- uses it is over it has no use left (sandy 2026-12-13: that is what BagsNasty is for).
+-- uses it is over it has no use left (that is what BagsNasty is for).
 -- Summoners are not this: the creature they call still drops loot.
 local function SpentQuestTool(item)
 	return item.classID == CLASS_QUEST
