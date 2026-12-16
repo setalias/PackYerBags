@@ -209,7 +209,7 @@ local LOOT_MAX = 8 -- loot rows shown at most
 local TOP = HEADER_H + PAD + 16 -- first row, below the header and the side labels
 local BOTTOM = 104 -- the warning, hint, swap line and buttons under the choices
 local SWAP_ICON = 22
-local BANNER_W = math.floor(HEADER_H * 1024 / 332 + 0.5) -- the banner art is 1024 x 332
+local BANNER_W = math.floor(HEADER_H * PYB.BANNER.width / PYB.BANNER.height + 0.5) -- the banner at the strip's height
 
 -- An item's quality color as r, g, b, or the kit's border color when the client does not say.
 local function QualityColor(quality)
@@ -469,7 +469,7 @@ local function BuildHeader()
 	Kit.Tex(header, { 0, 0, 0, 0.35 }):SetAllPoints()
 	local banner = header:CreateTexture(nil, "ARTWORK")
 	banner:SetTexture(PYB.MEDIA .. "banner")
-	banner:SetTexCoord(0, 1, 0, 332 / 512)
+	banner:SetTexCoord(0, PYB.BANNER.width / PYB.BANNER.texWidth, 0, PYB.BANNER.height / PYB.BANNER.texHeight)
 	banner:SetSize(BANNER_W, HEADER_H)
 	banner:SetPoint("LEFT", 2, 0)
 	frame.banner = banner

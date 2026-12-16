@@ -17,9 +17,8 @@ function PYB.Settings()
 			db = function()
 				return PYB.db
 			end,
-			-- The banner ships with the addon of its own; the copy inside BagsNasty has none.
-			header = PYB.standalone and { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024,
-				texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 } or { text = "PackYerBags" },
+			header = { texture = PYB.MEDIA .. "banner", width = PYB.BANNER.width, height = PYB.BANNER.height,
+				texWidth = PYB.BANNER.texWidth, texHeight = PYB.BANNER.texHeight },
 			pages = PYB.OWN_PAGES,
 			onError = PYB.Fault,
 			version = Kit.Version(PYB.ADDON),

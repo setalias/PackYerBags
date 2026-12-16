@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copies PackYerBags into a BagsNasty checkout, the way BagsNasty has it built in:
-#   Libs/PackYerBags                    (PackYerBags' addon files, translations and textures; no TOC, tests or banner)
+#   Libs/PackYerBags                    (PackYerBags' addon files, translations and textures; no TOC or tests)
 # The kit is not copied: BagsNasty takes Libs/ForeverKit from the ForeverKit repository itself.
 # Records this commit in Libs/PackYerBags/SOURCE, which BagsNasty's CI checks the copy
 # against (its tools/check-bundle.sh). Commit and push here first, so SOURCE names a pushed commit.
@@ -23,10 +23,8 @@ rm -rf "$BN/Libs/PackYerBags"
 mkdir -p "$BN/Libs/PackYerBags/media" "$BN/Libs/PackYerBags/Locales"
 # shellcheck disable=SC2086
 cp $FILES "$BN/Libs/PackYerBags/"
-# The banner is only for PackYerBags' own window, which the built-in copy never opens.
-for f in media/*.tga; do
-  [ "$f" = "media/banner.tga" ] || cp "$f" "$BN/Libs/PackYerBags/media/"
-done
+# Every texture, the banner too: the swap window's header shows it in the built-in copy as well.
+cp media/*.tga "$BN/Libs/PackYerBags/media/"
 cp Locales/*.lua "$BN/Libs/PackYerBags/Locales/"
 git rev-parse HEAD > "$BN/Libs/PackYerBags/SOURCE"
 echo "synced PackYerBags $(git rev-parse --short HEAD) into $BN"

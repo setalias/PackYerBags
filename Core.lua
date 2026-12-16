@@ -24,6 +24,9 @@ PYB.DB_VERSION = 1
 -- Where PackYerBags' own textures live in this copy.
 PYB.MEDIA = PYB.standalone and "Interface\\AddOns\\PackYerBags\\media\\"
 	or ("Interface\\AddOns\\" .. ADDON .. "\\Libs\\PackYerBags\\media\\")
+-- media/banner.tga: the painted banner, cut by ForeverKit's tools/make-banner.py. The art is the
+-- top-left width x height of the texture.
+PYB.BANNER = { width = 777, height = 256, texWidth = 1024, texHeight = 256 }
 PYB.ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 -- The addon's painted icon from the kit: minimap, compartment, the other addons' menus.
 PYB.BADGE = Kit.BadgeIcon("PackYerBags") or PYB.ICON
