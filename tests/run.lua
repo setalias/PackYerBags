@@ -1708,6 +1708,92 @@ test("settings: old page keys, the version and the other addons at the foot of t
 	eq(#S:Find("first"), 2, "a section finds itself and its rows")
 end)
 
+test("settings: one menu for several addons (a guest's pages in its host's window)", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	K.suite = {} -- only this test's addons
+	local hostDB, guestDB, on = {}, { box = true }, true
+	local H
+	H = K.NewSettings({ name = "KitHostSettings", db = function()
+		return hostDB
+	end, header = { text = "Host" }, suite = "HostAddon", pages = {
+		{ group = "HostAddon" },
+		{ key = "main", label = "Main", build = function(page)
+			page:Toggle("own", "Host box")
+		end },
+		{ key = "help", label = "Help", build = function() end },
+	} })
+	local ownOpened = 0
+	local function Register()
+		K.RegisterSuite({ key = "GuestAddon", title = "GuestAddon", open = function()
+			if not K.OpenHosted("GuestAddon") then
+				ownOpened = ownOpened + 1
+			end
+		end, host = "HostAddon", db = function()
+			return guestDB
+		end, pages = {
+			{ group = "GuestAddon", power = { get = function()
+				return on
+			end, set = function(v)
+				on = v
+			end } },
+			{ key = "mail", label = "Mail", build = function(page)
+				page:Toggle("box", "Guest box")
+			end },
+			{ key = "help", label = "Commands", aliases = { "cmds" }, build = function() end },
+		} })
+	end
+	Register()
+	eq(K.HostOf("GuestAddon"), nil, "no host while the host addon is not registered")
+	ok(not K.OpenHosted("GuestAddon"), "so the guest opens its own window")
+	K.RegisterSuite({ key = "HostAddon", title = "HostAddon", open = function()
+		H:Open()
+	end, window = function()
+		return H
+	end })
+	K.RegisterSuite({ key = "Other", title = "Other", open = function() end })
+	eq(K.HostOf("GuestAddon"), H, "the host's window")
+	H:Open()
+	eq(H.current, "main", "the host opens on its own page")
+	ok(H.navButtons["GuestAddon:mail"] and H.navButtons["GuestAddon:help"] and H.navButtons.help,
+		"both addons' pages, two help pages side by side")
+	ok(H.navButtons.main:IsShown() and not H.navButtons["GuestAddon:mail"]:IsShown(),
+		"only the open addon's pages are listed")
+	eq(#H.suiteButtons, 1, "the guest is in the menu, not among the icons at the foot")
+	local power
+	for _, b in pairs(H.powerButtons) do
+		power = b
+	end
+	ok(power, "the guest's power button is on its heading")
+	local head
+	for _, it in ipairs(H.navItems) do
+		if it.group and it.group.group == "GuestAddon" then
+			head = it.head
+		end
+	end
+	head.button.scripts.OnClick(head.button)
+	eq(H.current, "GuestAddon:mail", "a click on the guest's heading opens its first page")
+	ok(not H.navButtons.main:IsShown() and H.navButtons["GuestAddon:mail"]:IsShown(), "and folds the host's pages")
+	H.pages["GuestAddon:mail"].items[1].control.scripts.OnClick(H.pages["GuestAddon:mail"].items[1].control)
+	eq(guestDB.box, false, "a guest page saves in the guest's settings")
+	eq(hostDB.box, nil, "not in the host's")
+	power.scripts.OnClick(power)
+	eq(on, false, "the power button turns the guest off")
+	ok(H.pages["GuestAddon:mail"].blocker:IsShown(), "and its page takes no clicks")
+	power.scripts.OnClick(power)
+	H:Close()
+	ok(K.OpenHosted("GuestAddon", "cmds"), "the guest opens the host's window")
+	eq(H.current, "GuestAddon:help", "on its own page, old keys too")
+	ok(K.HostedShown("GuestAddon"))
+	ok(K.ToggleHosted("GuestAddon"), "toggle")
+	ok(not H:IsShown(), "closes the window while the guest's page shows")
+	H:Open("main")
+	K.ToggleHosted("GuestAddon")
+	eq(H.current, "GuestAddon:mail", "and opens the guest's first page from a host page")
+	eq(ownOpened, 0, "the guest's own window never opened")
+	eq(hostDB.settingsPage, "GuestAddon:mail")
+end)
+
 -- ---------------------------------------------------------------- ideas from other bag helpers
 
 -- Bags of `size` slots in all, every slot taken by Shiny Fish Scales (7c) except `free` of them.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- With BagsNasty installed, PackYerBags' settings sit in BagsNasty's menu under their own heading, with the power button beside it. One window for the bag addons. Without BagsNasty nothing changes.
+
 ## 1.5.0
 
 - Items on BagsNasty's new Always sell list are offered first when your bags are full, alongside junk (needs BagsNasty 2.8). Your Never offer list still wins.

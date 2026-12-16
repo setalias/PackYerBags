@@ -37,6 +37,10 @@ function PYB.OpenSettings(key)
 		_G.BagsNastyAPI.OpenSettings(key or "swap")
 		return
 	end
+	-- With BagsNasty running, PackYerBags' pages sit in its menu (one window for the bag addons).
+	if Kit.OpenHosted("PackYerBags", key) then
+		return
+	end
 	PYB.Settings():Open(key)
 end
 
@@ -84,7 +88,7 @@ local function Click(button)
 		else
 			PYB.Preview()
 		end
-	else
+	elseif not Kit.ToggleHosted("PackYerBags") then
 		PYB.Settings():Toggle()
 	end
 end
@@ -240,9 +244,19 @@ function PYB.SetupOptions()
 		return -- BagsNasty's window, minimap button and options page cover it
 	end
 	-- The other Forever addons' settings windows offer this one at the foot of their menu.
+	-- With BagsNasty running, its window lists PackYerBags' pages under their own heading
+	-- (host, pages), and PackYerBags opens that window instead of its own.
 	Kit.RegisterSuite({ key = "PackYerBags", title = "PackYerBags", icon = PYB.BADGE, open = function()
 		PYB.OpenSettings()
-	end, window = PYB.Settings })
+	end, window = PYB.Settings, host = "BagsNasty", pages = PYB.OWN_PAGES, db = function()
+		return PYB.db
+	end })
+	PYB.watchers[#PYB.watchers + 1] = function()
+		local host = Kit.HostOf("PackYerBags")
+		if host then
+			host:Refresh()
+		end
+	end
 	local ok, err = pcall(PYB.CreateAddOnsPage)
 	if not ok then
 		PYB.Fault("options: " .. tostring(err))
