@@ -1796,7 +1796,7 @@ test("settings: one menu for several addons (a guest's pages in its host's windo
 	end
 	head.button.scripts.OnClick(head.button)
 	eq(H.current, "GuestAddon:mail", "a click on the guest's heading opens its first page")
-	ok(not H.navButtons.main:IsShown() and H.navButtons["GuestAddon:mail"]:IsShown(), "and folds the host's pages")
+	ok(H.navButtons.main:IsShown() and H.navButtons["GuestAddon:mail"]:IsShown(), "the host's pages stay in view")
 	H.pages["GuestAddon:mail"].items[1].control.scripts.OnClick(H.pages["GuestAddon:mail"].items[1].control)
 	eq(guestDB.box, false, "a guest page saves in the guest's settings")
 	eq(hostDB.box, nil, "not in the host's")
