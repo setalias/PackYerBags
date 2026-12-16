@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- PackYerBags is built into BagsNasty again (from BagsNasty 2.9). This addon is still its own download: when both are installed, this one runs and keeps your settings.
 - With BagsNasty installed, PackYerBags' settings sit in BagsNasty's menu under their own heading, with the power button beside it. One window for the bag addons. Without BagsNasty nothing changes.
 
 ## 1.5.0

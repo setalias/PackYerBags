@@ -227,6 +227,10 @@ test("bundled: starts from BagsNasty's login, saves in BagsNastyDB.pyb, moves th
 	eq(host.pyb.never[7], "Seven")
 	ok(_G.PackYerBags == ns.PYB, "published")
 	eq(_G.PackYerBagsMinimapButton, nil, "no second minimap button")
+	eq(#_G.AddonCompartmentFrame.entries, 0, "no compartment entry")
+	local entry = Kit().SuiteEntry("PackYerBags")
+	ok(entry and entry.host == "BagsNasty" and entry.pages == ns.PYB.OWN_PAGES,
+		"its pages go to BagsNasty's menu, under their own heading")
 	eq(ns.PYB.StartBundled(host), false, "starts once")
 end)
 

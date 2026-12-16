@@ -17,8 +17,9 @@ function PYB.Settings()
 			db = function()
 				return PYB.db
 			end,
-			header = { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024, texHeight = 512,
-				margin = 4, x = 8, fadeFrom = 0.7 },
+			-- The banner ships with the addon of its own; the copy inside BagsNasty has none.
+			header = PYB.standalone and { texture = PYB.MEDIA .. "banner", width = 1024, height = 332, texWidth = 1024,
+				texHeight = 512, margin = 4, x = 8, fadeFrom = 0.7 } or { text = "PackYerBags" },
 			pages = PYB.OWN_PAGES,
 			onError = PYB.Fault,
 			version = Kit.Version(PYB.ADDON),
@@ -206,7 +207,7 @@ PYB.COMMANDS = {
 	end,
 	log = PYB.ShowLog,
 	minimap = function()
-		if PYB.Hosted() then
+		if PYB.Hosted() or not PYB.standalone then
 			PYB.Print(L["BagsNasty's minimap button opens PackYerBags."])
 			return
 		end
@@ -240,8 +241,8 @@ function PYB.SetupOptions()
 	SLASH_PACKYERBAGS1 = "/pyb"
 	SLASH_PACKYERBAGS2 = "/packyerbags"
 	SlashCmdList.PACKYERBAGS = PYB.Command
-	if not PYB.standalone or PYB.Hosted() then
-		return -- BagsNasty's window, minimap button and options page cover it
+	if PYB.Hosted() then
+		return -- an older BagsNasty's window, minimap button and options page cover it
 	end
 	-- The other Forever addons' settings windows offer this one at the foot of their menu.
 	-- With BagsNasty running, its window lists PackYerBags' pages under their own heading
@@ -256,6 +257,9 @@ function PYB.SetupOptions()
 		if host then
 			host:Refresh()
 		end
+	end
+	if not PYB.standalone then
+		return -- built into BagsNasty: its menu is the only door, no button or page of its own
 	end
 	local ok, err = pcall(PYB.CreateAddOnsPage)
 	if not ok then
