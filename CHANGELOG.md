@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 ### Changed
 - PackYerBags is built into BagsNasty again (from BagsNasty 2.9). This addon is still its own download: when both are installed, this one runs and keeps your settings, and BagsNasty's minimap button is the only one.
