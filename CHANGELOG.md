@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+### Changed
+- Code comments tidied up. Nothing changes in game.
+
 ## 1.6.0
 
 ### Changed
