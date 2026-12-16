@@ -375,6 +375,19 @@ test("beside BagsNasty 2.8 (PackYerBags no longer built in): own window, BagsNas
 	ok(ns.PYB.settings, "/pyb opens its own window")
 end)
 
+test("beside BagsNasty 2.9 (its menu lists PackYerBags): no minimap button or compartment entry of its own", function()
+	local state = Mock.DefaultState()
+	state.loadedAddons = { BagsNasty = true }
+	state.bagsNastyAPI = { HostsMenus = true, Judged = function() return true end }
+	_G.PackYerBagsMinimapButton = nil -- left by earlier tests
+	local ns = Mock.Login(state)
+	ok(ns.PYB.running and not ns.PYB.Hosted(), "the addon runs")
+	ok(not ns.PYB.OwnButton())
+	eq(_G.PackYerBagsMinimapButton, nil, "no minimap button")
+	eq(#_G.AddonCompartmentFrame.entries, 0, "no compartment entry")
+	ok(Kit().SuiteEntry("PackYerBags").host == "BagsNasty", "its pages go to BagsNasty's menu")
+end)
+
 test("the log keeps the last 500 lines, once per repeat, plain text", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	for i = 1, 520 do

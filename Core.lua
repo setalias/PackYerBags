@@ -299,6 +299,14 @@ function PYB.AlwaysSold(itemID)
 	return false
 end
 
+-- True when this copy has a minimap button and AddOn Compartment entry of its own: the addon
+-- of its own, unless a BagsNasty that lists PackYerBags in its menu runs too (2.9 or later:
+-- one button for the bag addons).
+function PYB.OwnButton()
+	local api = _G.BagsNastyAPI
+	return PYB.standalone and not (type(api) == "table" and api.HostsMenus == true)
+end
+
 -- True when BagsNasty (any version) is loaded.
 function PYB.HasBagsNasty()
 	return not PYB.standalone or Kit.IsAddOnLoaded("BagsNasty") -- the bundled copy runs inside it

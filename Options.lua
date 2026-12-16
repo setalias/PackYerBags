@@ -207,7 +207,7 @@ PYB.COMMANDS = {
 	end,
 	log = PYB.ShowLog,
 	minimap = function()
-		if PYB.Hosted() or not PYB.standalone then
+		if PYB.Hosted() or not PYB.OwnButton() then
 			PYB.Print(L["BagsNasty's minimap button opens PackYerBags."])
 			return
 		end
@@ -264,6 +264,9 @@ function PYB.SetupOptions()
 	local ok, err = pcall(PYB.CreateAddOnsPage)
 	if not ok then
 		PYB.Fault("options: " .. tostring(err))
+	end
+	if not PYB.OwnButton() then
+		return -- BagsNasty's button is the one door
 	end
 	ok, err = pcall(PYB.AddCompartment)
 	if not ok then

@@ -223,7 +223,7 @@ local function BuildGeneral(page)
 			PYB.ShowLog()
 		end },
 	})
-	if PYB.standalone then -- the copy inside BagsNasty has no minimap button of its own
+	if PYB.OwnButton() then -- not built into BagsNasty, nor beside one that has the only button
 		page:Section(L["Minimap"])
 		page:Check(L["Minimap button"], L["Left-click: settings. Right-click: preview. Drag to move."],
 			function()
@@ -252,7 +252,7 @@ local function BuildGeneral(page)
 		{ "/pyb on|off", L["Offer swaps or not"] },
 		{ "/pyb preview", L["Show the swap window with what's in your bags"] },
 		{ "/pyb log", L["Swaps and errors"] },
-		PYB.standalone and { "/pyb minimap", L["Show or hide the minimap button"] } or false,
+		PYB.OwnButton() and { "/pyb minimap", L["Show or hide the minimap button"] } or false,
 		{ "/pyb help", L["All commands in chat"] },
 	})
 end
@@ -283,8 +283,8 @@ for _, def in ipairs(PYB.PAGES) do
 	PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = def
 end
 PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general",
-	label = PYB.standalone and L["Minimap, log & commands"] or L["Commands"],
-	subtitle = PYB.standalone and L["The minimap button, the log and what PackYerBags works with."] or nil,
+	label = PYB.OwnButton() and L["Minimap, log & commands"] or L["Commands"],
+	subtitle = PYB.OwnButton() and L["The minimap button, the log and what PackYerBags works with."] or nil,
 	build = BuildGeneral, db = DB }
 
 -- "Reset page": every page saves in PackYerBags' own settings, so each brings their defaults
