@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2
+
+### Fixed
+- The addon switcher at the bottom of the settings window shows PermaPet as "PET" again, so it no longer looks like PanicProtocol's "PP".
+
 ## 1.6.1
 
 ### Changed
