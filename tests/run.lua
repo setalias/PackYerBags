@@ -1688,6 +1688,37 @@ test("settings: a long page lists its sections in the menu, the one in view is m
 	eq(S.outlineUsed, 0, "gone on a page without sections")
 end)
 
+test("settings: many addons at the foot of the menu wrap into rows under the version", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	for i = 1, 9 do
+		K.RegisterSuite({ key = "Many" .. i, title = "Many " .. i, icon = "x", open = function() end })
+	end
+	local S = K.NewSettings({ name = "KitTestManySettings", db = function()
+		return {}
+	end, header = { text = "Test" }, version = "v9.9.9-test99", suite = "Many1", pages = {
+		{ key = "one", label = "One", build = function(page)
+			page:Section("First")
+		end },
+	} })
+	S:Open("one")
+	ok(#S.suiteButtons >= 8, "every other addon gets an icon")
+	local function point(b)
+		local a = b.anchors[#b.anchors]
+		return a[1], a[2], a[3]
+	end
+	local where, x1, y1 = point(S.suiteButtons[1])
+	eq(where, "TOPRIGHT", "icons sit in rows when they do not fit beside the version")
+	local _, x8, y8 = point(S.suiteButtons[8])
+	ok(y8 < y1, "the eighth icon starts a second row")
+	eq(x8, x1, "at the same right edge")
+	for _, b in ipairs(S.suiteButtons) do
+		local _, x = point(b)
+		ok(x >= -(220 - 12 - 24), "no icon runs out of the left column")
+	end
+	S:Close()
+end)
+
 test("settings: old page keys, the version and the other addons at the foot of the menu", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
