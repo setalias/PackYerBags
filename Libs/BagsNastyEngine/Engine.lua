@@ -318,8 +318,8 @@ Engine.REASONS = {
 	HOLIDAY_ITEM = { action = "KEEP", veto = true, confidence = "Low" },
 	-- a one-off no quest needs: the player decides
 	NO_QUEST = { action = "REVIEW", veto = true, confidence = "Low" },
-	-- a quest gave it, no quest needs it, it does something
-	QUEST_REWARD_USE = { action = "KEEP", veto = true, confidence = "Medium" },
+	-- a quest gave it, no quest needs it, it does something: still just a reward, the player decides
+	QUEST_REWARD_USE = { action = "REVIEW", veto = true, confidence = "Medium" },
 	-- a quest gave it, no quest needs it
 	QUEST_REWARD = { action = "REVIEW", veto = true, confidence = "Low" },
 	CLASS_QUEST_ITEM = { action = "REVIEW", veto = true, confidence = "Medium" },
@@ -343,6 +343,7 @@ local function NewResult(item)
 		vetoed = false,
 		quests = {}, -- { questID, name, role, state, why, questLevel }
 		missing = {},
+		classID = item.classID, -- the game's item class (Overlay tells goods from quest pieces)
 	}
 end
 
@@ -959,8 +960,8 @@ function Engine.NotInDB(result, item, ctx)
 	end
 end
 
--- No quest needs the item, but one handed it out: a reward (a sleeping bag, a torch). One that
--- does something is kept for that; otherwise the player decides. Returns true when it was one.
+-- No quest needs the item, but one handed it out: a reward (a sleeping bag, a torch). Maybe:
+-- the player decides, with a word on its use when it has one. Returns true when it was one.
 function Engine.Rewarded(result, item, ctx)
 	local questID = ctx and ctx.RewardOf and ctx.RewardOf(item.itemID)
 	if not questID then
