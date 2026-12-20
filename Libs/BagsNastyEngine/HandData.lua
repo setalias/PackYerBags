@@ -250,6 +250,11 @@ Data.HAND = {
 	[10818] = { "KEEP", "Summons the Avatar of Hakkar in the Sunken Temple. Not used up." }, -- Yeh'kinya's Scroll
 	-- Security DELTA Data Access Card
 	[9327] = { "REVIEW", "Engineers: opens the Discombobulator Ray schematic in Gnomeregan." },
+	-- Cenarion Beacon: Felwood's salve turn-ins (shards, Fel Creep, tainted skin, vitriol) only drop
+	-- while it is carried. Free again from Maybess Riverbreeze or Arathandris Silversky.
+	[11511] = {
+		"REVIEW", "Felwood's salve items only drop while you carry it. Maybess Riverbreeze in Felwood gives a new one.",
+	},
 	[13159] = { "DISCARD", "Waste from making a Resonating Skull. No use." }, -- Bone Dust
 	[20541] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text
 	[20545] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text
@@ -322,7 +327,6 @@ Data.PROTECTED = {
 	[5396] = "Key to Searing Gorge",
 	[18249] = "Crescent Key",
 	[12846] = "Argent Dawn Commission",
-	[11511] = "Cenarion Beacon",
 	[6948] = "Hearthstone",
 	[12382] = "Key to the City", -- Stratholme
 	[7146] = "The Scarlet Key", -- Scarlet Monastery

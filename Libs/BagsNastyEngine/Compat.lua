@@ -858,10 +858,48 @@ function Compat.RaceName(raceID)
 	return type(info) == "table" and String(info.raceName) or nil
 end
 
+-- -------------------------------------------------------------------- gear
+
+-- What the character wears: { { slot = 1..19, link, itemID }, ... } in slot order, empty
+-- slots left out. Only for the gear export.
+function Compat.EquippedGear()
+	local fn = Global("GetInventoryItemLink")
+	if not fn then
+		Note("EquippedGear", "missing")
+		return {}
+	end
+	Note("EquippedGear", "modern")
+	local gear = {}
+	for slot = 1, 19 do
+		local link = String(Try("EquippedGear", fn, "player", slot))
+		local itemID = link and tonumber(link:match("item:(%d+)"))
+		if itemID then
+			gear[#gear + 1] = { slot = slot, link = link, itemID = itemID }
+		end
+	end
+	return gear
+end
+
+-- An item's real level from its link (upgrades count), or nil.
+function Compat.ItemLevel(link)
+	return Number(Ask(Fn("C_Item", "GetDetailedItemLevelInfo"), link))
+end
+
+-- The name of the gem in socket index (1-4) of an item link, or nil.
+function Compat.GemName(link, index)
+	return String(Ask(Fn("C_Item", "GetItemGem"), link, index))
+end
+
+-- The character's first name, for the gear export only (other exports leave it out).
+function Compat.PlayerName()
+	local name = String(UnitName("player"))
+	return name ~= "Unknown" and name or nil
+end
+
 -- The character's level, class, race, faction, skills and spec slots, secret values left out.
 function Compat.Character()
 	local _, classFile = UnitClass("player")
-	local raceName, _, raceID = UnitRace("player")
+	local raceName, raceFile, raceID = UnitRace("player")
 	local faction = UnitFactionGroup("player")
 	return {
 		level = Number(UnitLevel("player")),
@@ -869,6 +907,7 @@ function Compat.Character()
 		className = String((UnitClass("player"))),
 		raceID = Number(raceID),
 		raceName = String(raceName),
+		raceFile = String(raceFile),
 		faction = String(faction),
 		skills = Compat.Skills(),
 		specialization = Compat.Specialization(),
