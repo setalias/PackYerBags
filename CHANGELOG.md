@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.4
+
+### Changed
+- Quest rewards that do something (a sleeping bag, the Attuned Dampener) read Maybe instead of Keep: no quest needs them, so keep them only if you use them.
+- The Cenarion Beacon reads Maybe instead of Keep, with a note on what it does: Felwood's salve items only drop while you carry it, and Maybess Riverbreeze gives a new one.
+
 ## 1.6.3
 
 ### Fixed
