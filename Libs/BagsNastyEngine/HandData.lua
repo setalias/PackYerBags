@@ -443,21 +443,45 @@ Data.SEASONAL_QUESTS = {
 --   pieces  every item it wants and who drops it: item, boss, zoneID, wing (of the dungeon)
 -- The tooltip of each piece lists where the missing ones drop (Assess.PiecesLine).
 local WEEKLY = 32768 -- questFlags
-Data.QUESTS = {
-	-- In Demand - Plague Records: Wowhead's Forever quest, item and NPC pages, 2026-12-23.
-	[96087] = {
-		facts = { name = "In Demand - Plague Records", questLevel = 60, requiredLevel = 60, questFlags = WEEKLY,
+
+-- Pix Xizzix's rotating level 60 weekly: a different quest each week, each with its own three
+-- items, so the item alone says which one it belongs to.
+local function InDemand(name, pieces)
+	return {
+		facts = { name = "In Demand - " .. name, questLevel = 60, requiredLevel = 60, questFlags = WEEKLY,
 			zoneOrSort = 33 },
 		weekly = true,
 		turnin = { name = "Pix Xizzix", place = "Booty Bay", zoneID = 33, x = 28.4, y = 75.8 },
-		pieces = {
-			{ item = 272023, boss = "Darkmaster Gandling", zoneID = 2057, zone = "Scholomance" }, -- Headmaster's Records
-			{ item = 272024, boss = "Baron Rivendare", zoneID = 2017, zone = "Stratholme",
-				wing = "undead side" }, -- Grain Shipment Records
-			{ item = 272025, boss = "Grand Crusader Dathrohan", zoneID = 2017, zone = "Stratholme",
-				wing = "Scarlet side" }, -- Dathrohan's Correspondence
-		},
-	},
+		pieces = pieces,
+	}
+end
+
+-- Quests, items, bosses and zones from Wowhead's Forever quest, item and NPC pages, 2026-12-23.
+Data.QUESTS = {
+	[96075] = InDemand("Blackrock Legal Records", {
+		-- Overseer's License, Nefarion's Remit, Bronzebeard Wedding Contract
+		{ item = 272018, boss = "Overlord Wyrmthalak", zoneID = 1583, zone = "Blackrock Spire", wing = "lower" },
+		{ item = 272017, boss = "General Drakkisath", zoneID = 1583, zone = "Blackrock Spire", wing = "upper" },
+		{ item = 272019, boss = "Emperor Dagran Thaurissan", zoneID = 1584, zone = "Blackrock Depths" },
+	}),
+	[96076] = InDemand("Ancient Elven Curiosities", {
+		-- Felvine Seed, Ancient Memento, Earthstone Diamond Pinky Ring
+		{ item = 272020, boss = "Alzzin the Wildshaper", zoneID = 2557, zone = "Dire Maul", wing = "east" },
+		{ item = 272021, boss = "Prince Tortheldrin", zoneID = 2557, zone = "Dire Maul", wing = "west" },
+		{ item = 272022, boss = "King Gordok", zoneID = 2557, zone = "Dire Maul", wing = "north" },
+	}),
+	[96087] = InDemand("Plague Records", {
+		-- Headmaster's Records, Grain Shipment Records, Dathrohan's Correspondence
+		{ item = 272023, boss = "Darkmaster Gandling", zoneID = 2057, zone = "Scholomance" },
+		{ item = 272024, boss = "Baron Rivendare", zoneID = 2017, zone = "Stratholme", wing = "undead side" },
+		{ item = 272025, boss = "Grand Crusader Dathrohan", zoneID = 2017, zone = "Stratholme", wing = "Scarlet side" },
+	}),
+	[96088] = InDemand("Titan Relics", {
+		-- Ysera's Tear, Mark of Xavius, Freya's Sigil
+		{ item = 272026, boss = "Shade of Eranikus", zoneID = 1477, zone = "Sunken Temple" },
+		{ item = 272027, boss = "Varrox Bleakhoof", zoneID = 16554, zone = "Blackmaw Hold" },
+		{ item = 272028, boss = "Nanaya", zoneID = 16667, zone = "The Shaper's Terrace" },
+	}),
 }
 
 -- What a repeatable turn-in really asks for, where QuestieDB leaves out the numbers or the
