@@ -308,6 +308,21 @@ QuestData.HAND_LINKS = {
 	-- lists that quest with no objectives; the item's own text names the Blackmaw furbolgs.
 	[235256] = { 86747, "objective" },
 }
+-- The pieces of the quests BagsNasty knows itself (HandData.lua, loaded after this file).
+local function HandLink(itemID)
+	local link = QuestData.HAND_LINKS[itemID]
+	if link then
+		return link
+	end
+	for questID, quest in pairs(ns.HandData and ns.HandData.QUESTS or {}) do
+		for _, piece in ipairs(quest.pieces) do
+			if piece.item == itemID then
+				return { questID, "objective" }
+			end
+		end
+	end
+	return nil
+end
 
 function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
 	local out = {}
@@ -364,7 +379,7 @@ function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
 		end
 	end
 	-- Checked by hand: items QuestieDB does not link to the quest that uses them.
-	local hand = #out == 0 and QuestData.HAND_LINKS[itemID]
+	local hand = #out == 0 and HandLink(itemID)
 	if hand then
 		Add(hand[1], hand[2])
 		-- Marked, so the engine keeps the link when the game files the item as a trade good.
@@ -694,7 +709,18 @@ local QUEST_FIELDS = {
 	"requiredMinRep", "reputationReward", "finishedBy", "startedBy", "objectives", "parentQuest",
 }
 
--- Static facts QuestieDB has for a quest, or nil when it does not know the quest.
+-- Our own facts for a quest (HandData.QUESTS), or nil.
+function QuestData.HandQuest(questID)
+	local quests = ns.HandData and ns.HandData.QUESTS
+	return quests and quests[questID] or nil
+end
+
+-- The client's name for a zone, or the fallback when it has none.
+function QuestData.ZoneName(zoneID, fallback)
+	return AreaName(zoneID) or fallback
+end
+
+-- Static facts for a quest, from QuestieDB or our own list, or nil when neither knows it.
 function QuestData.StaticQuest(questID)
 	local hit = questCache[questID]
 	if hit ~= nil then
@@ -709,6 +735,11 @@ function QuestData.StaticQuest(questID)
 				facts[field] = v[i]
 			end
 		end
+	end
+	-- A quest QuestieDB does not have yet, from our own list.
+	local hand = QuestData.HandQuest(questID)
+	if hand and not (facts and facts.name) then
+		facts = hand.facts
 	end
 	questCache[questID] = facts
 	return facts or nil
@@ -809,6 +840,11 @@ end
 -- player's faction, else the first game object it is handed in at (a chest), or nil. Never an
 -- NPC of the other side.
 function QuestData.Turnin(questID, faction)
+	local hand = QuestData.HandQuest(questID)
+	if hand then
+		local t = hand.turnin
+		return { name = t.name, place = t.place, zone = AreaName(t.zoneID), zoneID = t.zoneID, x = t.x, y = t.y }
+	end
 	local q = QuestData.StaticQuest(questID)
 	local finishers = q and type(q.finishedBy) == "table" and q.finishedBy or {}
 	local npcs = type(finishers[1]) == "table" and type(NpcDB) == "table" and finishers[1] or {}

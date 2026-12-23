@@ -265,6 +265,187 @@ function Compat.ItemIDAt(bag, slot)
 	return Number(Ask(Fn("C_Container", "GetContainerItemID"), bag, slot))
 end
 
+-- -------------------------------------------------------------------- group loot rolls
+
+-- [the game's roll state number] = "need" | "greed" | "wait" (has not picked yet) | "pass".
+local function RollStates()
+	local E = type(_G.Enum) == "table" and _G.Enum.EncounterLootDropRollState or {}
+	return {
+		[E.NeedMainSpec or 0] = "need",
+		[E.NeedOffSpec or 1] = "need",
+		[E.Transmog or 2] = "greed",
+		[E.Greed or 3] = "greed",
+		[E.NoRoll or 4] = "wait",
+		[E.Pass or 5] = "pass",
+	}
+end
+
+-- One rolled item from the game's loot history as plain values, or nil when it cannot be read.
+-- { id, encounterID, key, link, startTime, duration, allPassed, winner (true once won),
+--   picked (true once you chose Need, Greed or Pass),
+--   rows = { { name, hidden (true: the name is the secret value hiddenName, which must not even
+--   be tested), hiddenName, class, isSelf, state, roll, winner } } }
+local function CleanDrop(encounterID, info)
+	if type(info) ~= "table" then
+		return nil
+	end
+	local key, link = Number(info.lootListKey), String(info.itemHyperlink)
+	if not (key and link) then
+		return nil
+	end
+	local states = RollStates()
+	local mine = states[Number(info.playerRollState) or -1]
+	local rows = {}
+	for _, r in ipairs(type(info.rollInfos) == "table" and info.rollInfos or {}) do
+		-- In dungeons and fights the game hides players' names from addons, but still lets a text
+		-- line show them: such a name goes to the line untouched and is never read or compared.
+		local hidden = type(r) == "table" and ns.IsSecret(r.playerName)
+		local name = type(r) == "table" and String(r.playerName) or nil
+		local state = (hidden or name) and states[Number(r.state) or -1]
+		if state then
+			local row = {
+				name = name or "",
+				hidden = hidden,
+				class = String(r.playerClass),
+				isSelf = Known(r.isSelf) == true,
+				state = state,
+				roll = Number(r.roll),
+				winner = Known(r.isWinner) == true,
+			}
+			if hidden then
+				row.hiddenName = r.playerName
+			end
+			rows[#rows + 1] = row
+		end
+	end
+	return {
+		id = encounterID .. ":" .. key,
+		encounterID = encounterID,
+		key = key,
+		link = link,
+		startTime = Number(info.startTime),
+		duration = Number(info.duration),
+		allPassed = Known(info.allPassed) == true,
+		picked = mine and mine ~= "wait" or false,
+		winner = type(info.winner) == "table",
+		rows = rows,
+	}
+end
+
+-- One item being rolled for (see CleanDrop), or nil.
+function Compat.LootDrop(encounterID, key)
+	if not (Number(encounterID) and Number(key)) then
+		return nil
+	end
+	return CleanDrop(encounterID, Ask(Fn("C_LootHistory", "GetSortedInfoForDrop"), encounterID, key))
+end
+
+-- Every rolled item the loot history holds for one fight, or for all of them without an id.
+function Compat.LootDrops(encounterID)
+	local out = {}
+	local ids = { encounterID }
+	if not encounterID then
+		for _, e in ipairs(Ask(Fn("C_LootHistory", "GetAllEncounterInfos")) or {}) do
+			ids[#ids + 1] = type(e) == "table" and Number(e.encounterID) or nil
+		end
+	end
+	for _, id in ipairs(ids) do
+		for _, info in ipairs(Ask(Fn("C_LootHistory", "GetSortedDropsForEncounter"), id) or {}) do
+			out[#out + 1] = CleanDrop(id, info)
+		end
+	end
+	return out
+end
+
+-- The loot history's clock, the one a drop's startTime is measured on. Nil when unknown.
+function Compat.LootTime()
+	return Number(Ask(Fn("C_LootHistory", "GetLootHistoryTime")))
+end
+
+-- The rolls you can still answer: { { id, link, duration } }.
+function Compat.OpenRolls()
+	local out = {}
+	for _, id in ipairs(Ask(Global("GetActiveLootRollIDs")) or {}) do
+		id = Number(id)
+		local link = id and String(Ask(Global("GetLootRollItemLink"), id))
+		if link then
+			out[#out + 1] = { id = id, link = link, duration = Number(Ask(Fn("C_Loot", "GetLootRollDuration"), id)) }
+		end
+	end
+	return out
+end
+
+-- True when one of the game's own Need/Greed/Pass windows is up for this roll.
+function Compat.RollWindowUp(rollID)
+	for i = 1, tonumber(_G.NUM_GROUP_LOOT_FRAMES) or 4 do
+		local frame = _G["GroupLootFrame" .. i]
+		if frame and frame:IsVisible() and frame.rollID == rollID then
+			return true
+		end
+	end
+	return false
+end
+
+-- A spare Need/Greed/Pass window made from the game's own template, or nil when it cannot be
+-- built. The game's four frames are left alone: they sit in the same managed column as the extra
+-- action button, and opening them from an addon could block that button in a fight.
+function Compat.NewRollWindow()
+	local ok, frame = pcall(CreateFrame, "Frame", nil, UIParent, "MKBGroupLootFrameTemplate")
+	if not (ok and frame) then
+		Note("NewRollWindow", "missing")
+		return nil
+	end
+	-- The template also listens for the loot master's menu, which the game's own frames handle.
+	local registry = _G.EventRegistry
+	if type(registry) == "table" and registry.UnregisterFrameEventAndCallback then
+		pcall(registry.UnregisterFrameEventAndCallback, registry, "OPEN_MASTER_LOOT_LIST", frame)
+	end
+	frame:SetScript("OnEvent", function(self, event, rollID)
+		if event == "CANCEL_ALL_LOOT_ROLLS" or (event == "CANCEL_LOOT_ROLL" and rollID == self.rollID) then
+			self:Hide()
+		end
+	end)
+	return frame
+end
+
+-- Puts a roll (see OpenRolls) in a window from NewRollWindow. True when it is up.
+function Compat.FillRollWindow(frame, roll)
+	-- The window does sums with the time left: a hidden or missing value would throw errors.
+	if not Number(Ask(Global("GetLootRollTimeLeft"), roll.id)) or Ask(Global("GetLootRollItemInfo"), roll.id) == nil then
+		return false
+	end
+	frame.rollID = roll.id
+	frame.rollTime = roll.duration or 60000
+	frame.Timer:SetMinMaxValues(0, frame.rollTime)
+	local ok, err = pcall(frame.Show, frame)
+	if not ok then
+		ns.Fault("FillRollWindow: " .. tostring(err))
+	end
+	return ok
+end
+
+-- What a rolled item's link shows: its name (read from the link itself while the client has not
+-- loaded the item), icon and quality (nil when unknown).
+function Compat.LinkFacts(link)
+	local name, quality, icon
+	local info = Fn("C_Item", "GetItemInfo") or Global("GetItemInfo")
+	if info then
+		local ok, n, _, q = pcall(info, link)
+		if ok then
+			name, quality = String(n), Number(q)
+		end
+	end
+	local instant = Fn("C_Item", "GetItemInfoInstant") or Global("GetItemInfoInstant")
+	if instant then
+		local ok, _, _, _, _, texture = pcall(instant, link)
+		icon = ok and Known(texture) or nil
+	end
+	return name or (type(link) == "string" and link:match("%[(.-)%]")) or "?",
+		icon or "Interface\\Icons\\INV_Misc_QuestionMark", quality
+end
+
+-- -------------------------------------------------------------------- item facts
+
 -- An item's icon, or the question mark icon when the client does not say.
 function Compat.ItemIcon(itemID)
 	return Ask(Fn("C_Item", "GetItemIconByID"), itemID) or "Interface\\Icons\\INV_Misc_QuestionMark"

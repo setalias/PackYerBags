@@ -8,6 +8,7 @@
 --   PROTECTED        [itemID] = name: never Sell or Trash, whatever the quest data says
 --   EVENT_SORTS      [QuestSort id] = event name, or true for an event with no name to show
 --   SEASONAL_QUESTS  [questID] = holiday, for quests QuestieDB files under no holiday sort
+--   QUESTS           [questID] = facts for a Forever quest QuestieDB does not have yet
 
 local _, ns = ...
 
@@ -375,6 +376,26 @@ Data.KEPT_FOR = {
 	[274444] = PVP, -- Greater Insignia of the Horde
 	[274445] = PVP, -- Greater Insignia of the Alliance
 }
+-- A quest reward no quest needs, with a word on why it might matter, said in place of "Keep it if
+-- you use it.": [itemID] = "one short line". The verdict stays Maybe, the player decides.
+Data.REWARD_NOTES = {
+	-- Night Watchman's Torch: reveals hidden objects for Forever secrets (the Dawn Waker hilt on
+	-- Zephras Isle, the Befouled Water Globe). warcraft.wiki.gg "An Unfortunate End" and
+	-- "Night Watchman's Torch", 2026-12-20.
+	[280612] = "Some Forever secrets need it. Look them up before you get rid of it.",
+}
+
+-- What a repeatable turn-in's reward does, shown under "Reward:" when its name says nothing:
+-- [questID] = "one short line". The Burning Steppes librams (Mathredis Firestar), from the
+-- Lesser Arcanum tooltips on Wowhead's Forever item pages (11622, 11642-11645), 2026-12-20.
+Data.TURNIN_REWARD_NOTES = {
+	[4463] = "A head or leg enchant: +150 mana.", -- Libram of Rumination
+	[4481] = "A head or leg enchant: +150 health.", -- Libram of Constitution
+	[4482] = "A head or leg enchant: +125 armor.", -- Libram of Tenacity
+	[4483] = "A head or leg enchant: +20 fire resistance.", -- Libram of Resilience
+	[4484] = "A head or leg enchant: +8 to one stat you pick.", -- Libram of Voracity
+}
+
 -- Insignia of the Horde and of the Alliance, one per class.
 for _, itemID in ipairs({ 18834, 18845, 18846, 18849, 18850, 18851, 18852, 18853,
 	18854, 18856, 18857, 18858, 18859, 18862, 18863, 18864 }) do
@@ -413,6 +434,30 @@ Data.SEASONAL_QUESTS = {
 	[1800] = "Children's Week", -- Lordaeron Throne Room
 	[4822] = "Children's Week", -- You Scream, I Scream...
 	[5502] = "Children's Week", -- A Warden of the Horde
+}
+
+-- Forever quests QuestieDB does not have yet, whose pieces drop in different places:
+--   facts   what QuestieDB would say (QuestData.StaticQuest uses it only while QuestieDB cannot)
+--   weekly  true for a weekly quest
+--   turnin  who takes it in: name, place (the town, when the zone alone is vague), zoneID, x, y
+--   pieces  every item it wants and who drops it: item, boss, zoneID, wing (of the dungeon)
+-- The tooltip of each piece lists where the missing ones drop (Assess.PiecesLine).
+local WEEKLY = 32768 -- questFlags
+Data.QUESTS = {
+	-- In Demand - Plague Records: Wowhead's Forever quest, item and NPC pages, 2026-12-23.
+	[96087] = {
+		facts = { name = "In Demand - Plague Records", questLevel = 60, requiredLevel = 60, questFlags = WEEKLY,
+			zoneOrSort = 33 },
+		weekly = true,
+		turnin = { name = "Pix Xizzix", place = "Booty Bay", zoneID = 33, x = 28.4, y = 75.8 },
+		pieces = {
+			{ item = 272023, boss = "Darkmaster Gandling", zoneID = 2057, zone = "Scholomance" }, -- Headmaster's Records
+			{ item = 272024, boss = "Baron Rivendare", zoneID = 2017, zone = "Stratholme",
+				wing = "undead side" }, -- Grain Shipment Records
+			{ item = 272025, boss = "Grand Crusader Dathrohan", zoneID = 2017, zone = "Stratholme",
+				wing = "Scarlet side" }, -- Dathrohan's Correspondence
+		},
+	},
 }
 
 -- What a repeatable turn-in really asks for, where QuestieDB leaves out the numbers or the
