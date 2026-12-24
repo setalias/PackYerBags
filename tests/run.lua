@@ -1691,6 +1691,7 @@ end)
 test("settings: many addons at the foot of the menu wrap into rows under the version", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
+	K.SetLook("night") -- the icons sit at the foot in this look; the other has tabs
 	for i = 1, 9 do
 		K.RegisterSuite({ key = "Many" .. i, title = "Many " .. i, icon = "x", open = function() end })
 	end
@@ -2181,17 +2182,17 @@ local function IsColor(color, r, g, b)
 	return math.abs(color[1] - r) < 0.001 and math.abs(color[2] - g) < 0.001 and math.abs(color[3] - b) < 0.001
 end
 
-test("look: Night violet is the default, and nothing is saved until a player chooses", function()
+test("look: WoW Forever is the default, and nothing is saved until a player chooses", function()
 	Mock.Login(Mock.DefaultState())
 	Mock.Fire("PLAYER_ENTERING_WORLD")
 	local K, db = Kit(), {}
-	eq(K.Look(), "night")
-	ok(IsColor(K.COLORS.bg, 0.067, 0.055, 0.094), "the kit's own colors")
+	eq(K.Look(), "forever")
+	ok(IsColor(K.COLORS.bg, 0.095, 0.072, 0.050), "the kit's own colors")
 	local S = LookWindow(K, "LookDefault", db)
 	S:Open("one")
 	eq(db.menuLook, nil, "opening a window saves no look")
 	eq(K.SetLook("nonsense"), false, "a look that does not exist is refused")
-	eq(K.Look(), "night")
+	eq(K.Look(), "forever")
 	S:Close()
 end)
 
@@ -2229,6 +2230,7 @@ end)
 test("look: the footer's button swaps the look from any page", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
+	K.SetLook("night")
 	local S = LookWindow(K, "LookFooter", {})
 	S:Open("two")
 	S.lookButton.scripts.OnClick(S.lookButton)
@@ -2248,6 +2250,7 @@ end)
 test("look: a click on the row changes it, the last of several quick clicks counts", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
+	K.SetLook("night")
 	local S = LookWindow(K, "LookClick", {})
 	S:Open("one")
 	Mock.RunTimers()
@@ -2267,6 +2270,7 @@ end)
 test("look: a switch keeps the window open, on its page, at its size and place", function()
 	Mock.Login(Mock.DefaultState())
 	local K, hidden, errors = Kit(), 0, {}
+	K.SetLook("night")
 	local S = LookWindow(K, "LookLive", {}, { onHide = function()
 		hidden = hidden + 1
 	end, onError = function(text)
@@ -2317,6 +2321,7 @@ end)
 test("look: colors change in the tables addons already hold, an addon's own palette too", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
+	K.SetLook("night")
 	local held, window, gold = K.COLORS, K.COLORS.bg, { unpack(K.COLORS.gold) }
 	local own = { gold = { 0.1, 0.9, 0.1 }, special = { 0.3, 0.4, 0.5 } }
 	local S = LookWindow(K, "LookColors", {}, { colors = own })
@@ -2338,6 +2343,7 @@ end)
 test("look: panels, their buttons and text windows follow without being built again", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
+	K.SetLook("night")
 	local pressed = 0
 	local P = K.NewPanel({ name = "LookPanel", title = "Panel", width = 400, height = 300, buttons = {
 		{ "Do it", 80, function()
@@ -2379,20 +2385,20 @@ test("look: the choice is saved with every addon of the family and comes back at
 	K.RegisterSuite({ key = "LookLate", title = "Late", open = function() end, db = function()
 		return late
 	end })
-	K.SetLook("forever")
-	eq(ns.PYB.db.menuLook.look, "forever")
-	eq(other.menuLook.look, "forever")
+	K.SetLook("night")
+	eq(ns.PYB.db.menuLook.look, "night")
+	eq(other.menuLook.look, "night")
 	eq(other.menuLook.at, ns.PYB.db.menuLook.at, "the same choice")
 	late = {}
 	K.SyncLook()
-	eq(late.menuLook.look, "forever", "a late one gets it as well")
+	eq(late.menuLook.look, "night", "a late one gets it as well")
 	-- The next login: a new kit, only the saved settings are left.
 	state.savedDB = ns.PYB.db
 	Mock.Login(state)
 	ok(Kit() ~= K, "a new session")
-	eq(Kit().Look(), "night", "before the first loading screen is over")
+	eq(Kit().Look(), "forever", "before the first loading screen is over")
 	Mock.Fire("PLAYER_ENTERING_WORLD")
-	eq(Kit().Look(), "forever")
+	eq(Kit().Look(), "night")
 end)
 
 test("look: of several saved choices the newest wins, damaged ones are ignored", function()
