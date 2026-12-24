@@ -2143,6 +2143,293 @@ test("Controller: with the gamepad interface on, the window joins its navigation
 	_G.GamepadMode, _G.InputUtil = nil, nil
 end)
 
+-- -------------------------------------------------------------------- the look of the menus
+
+-- A settings window with two pages for the look tests: opts over the usual ones.
+local function LookWindow(K, name, db, opts)
+	local spec = { name = name, db = function()
+		return db
+	end, header = { text = name }, defaults = { box = true }, pages = {
+		{ key = "one", label = "One", build = function(page)
+			page:Section("First")
+			page:Toggle("box", "A box")
+		end },
+		{ key = "two", label = "Two", build = function(page)
+			page:Section("Second")
+			page:Toggle("other", "Another box")
+		end },
+	} }
+	for k, v in pairs(opts or {}) do
+		spec[k] = v
+	end
+	return K.NewSettings(spec)
+end
+
+-- How many rows named label the page has.
+local function RowsNamed(page, label)
+	local n = 0
+	for _, row in ipairs(page.index) do
+		if row.label == label then
+			n = n + 1
+		end
+	end
+	return n
+end
+
+-- True when color is made of these three numbers.
+local function IsColor(color, r, g, b)
+	return math.abs(color[1] - r) < 0.001 and math.abs(color[2] - g) < 0.001 and math.abs(color[3] - b) < 0.001
+end
+
+test("look: Night violet is the default, and nothing is saved until a player chooses", function()
+	Mock.Login(Mock.DefaultState())
+	Mock.Fire("PLAYER_ENTERING_WORLD")
+	local K, db = Kit(), {}
+	eq(K.Look(), "night")
+	ok(IsColor(K.COLORS.bg, 0.067, 0.055, 0.094), "the kit's own colors")
+	local S = LookWindow(K, "LookDefault", db)
+	S:Open("one")
+	eq(db.menuLook, nil, "opening a window saves no look")
+	eq(K.SetLook("nonsense"), false, "a look that does not exist is refused")
+	eq(K.Look(), "night")
+	S:Close()
+end)
+
+test("look: the choice is on the first page, once, and out of the way of the page's own settings", function()
+	Mock.Login(Mock.DefaultState())
+	local K, db = Kit(), { box = false }
+	local S = LookWindow(K, "LookRow", db)
+	S:Open("one")
+	eq(RowsNamed(S.pages.one, "Menu look"), 1)
+	eq(#S.pages.one.sections, 1, "the list on the left names the page's own sections only")
+	S:Select("two")
+	eq(RowsNamed(S.pages.two, "Menu look"), 0, "not on the other pages")
+	S:Select("one")
+	S:Refresh()
+	eq(RowsNamed(S.pages.one, "Menu look"), 1, "still once")
+	local hits = S:Find("menu look")
+	eq(#hits, 1, "search finds it")
+	eq(hits[1].key, "one")
+	K.SetLook("forever")
+	S:ResetPage()
+	eq(db.box, true, "Reset page resets the page")
+	eq(K.Look(), "forever", "but not the look")
+	S:Close()
+	local off = LookWindow(K, "LookRowOff", {}, { lookPage = false })
+	off:Open("one")
+	eq(RowsNamed(off.pages.one, "Menu look"), 0, "a window can go without it")
+	off:Close()
+	local moved = LookWindow(K, "LookRowMoved", {}, { lookPage = "two" })
+	moved:Open("two")
+	eq(RowsNamed(moved.pages.two, "Menu look"), 1, "or name the page for it")
+	eq(RowsNamed(moved.pages.one or { index = {} }, "Menu look"), 0)
+	moved:Close()
+end)
+
+test("look: a click on the row changes it, the last of several quick clicks counts", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local S = LookWindow(K, "LookClick", {})
+	S:Open("one")
+	Mock.RunTimers()
+	local steps = S.pages.one.lookRow.steps
+	steps[2].scripts.OnClick(steps[2])
+	eq(K.Look(), "night", "waits until the click is over")
+	Mock.RunTimers()
+	eq(K.Look(), "forever")
+	steps = S.pages.one.lookRow.steps
+	steps[1].scripts.OnClick(steps[1])
+	steps[1].scripts.OnClick(steps[1])
+	Mock.RunTimers()
+	eq(K.Look(), "forever", "there and back again")
+	S:Close()
+end)
+
+test("look: a switch keeps the window open, on its page, at its size and place", function()
+	Mock.Login(Mock.DefaultState())
+	local K, hidden, errors = Kit(), 0, {}
+	local S = LookWindow(K, "LookLive", {}, { onHide = function()
+		hidden = hidden + 1
+	end, onError = function(text)
+		errors[#errors + 1] = text
+	end })
+	S:Open("two")
+	local old, pages = S.frame, S.pages
+	old.GetWidth = function()
+		return 901
+	end
+	old.GetHeight = function()
+		return 702
+	end
+	old.GetPoint = function()
+		return "TOPLEFT", nil, "BOTTOMLEFT", 33, 744
+	end
+	K.SetLook("forever")
+	Mock.RunTimers()
+	eq(table.concat(errors, "; "), "")
+	ok(S.frame ~= old, "built again")
+	ok(not old:IsShown(), "the old frames are gone from the screen")
+	ok(S:IsShown(), "still open")
+	eq(S.current, "two", "on the same page")
+	eq(S.frame.sized[1], 901, "as wide")
+	eq(S.frame.sized[2], 702, "as high")
+	local spot = S.frame.anchors[#S.frame.anchors]
+	eq(spot[1], "TOPLEFT")
+	eq(spot[4], 33, "in the same place")
+	eq(spot[5], 744)
+	eq(S.pages, pages, "an addon that kept the pages table still has the right one")
+	eq(_G.LookLive, S.frame, "the global name is the window on screen")
+	local listed = 0
+	for _, name in ipairs(UISpecialFrames) do
+		if name == "LookLive" then
+			listed = listed + 1
+		end
+	end
+	eq(listed, 1, "Escape closes it, listed once")
+	S:Close()
+	K.SetLook("night")
+	ok(not S:IsShown(), "a closed window stays closed")
+	S:Open("one")
+	ok(S:IsShown(), "and opens in the new look")
+	eq(S.current, "one")
+	S:Close()
+end)
+
+test("look: colors change in the tables addons already hold, an addon's own palette too", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local held, window, gold = K.COLORS, K.COLORS.bg, { unpack(K.COLORS.gold) }
+	local own = { gold = { 0.1, 0.9, 0.1 }, special = { 0.3, 0.4, 0.5 } }
+	local S = LookWindow(K, "LookColors", {}, { colors = own })
+	S:Open("one")
+	local before = { unpack(window) }
+	K.SetLook("forever")
+	eq(K.COLORS, held, "the same table")
+	eq(K.COLORS.bg, window, "with the same colors in it")
+	ok(not IsColor(window, before[1], before[2], before[3]), "that now have other values")
+	ok(IsColor(own.gold, unpack(K.COLORS.gold)), "the game's gold over the addon's own")
+	ok(IsColor(own.special, 0.3, 0.4, 0.5), "a color only the addon knows is left alone")
+	K.SetLook("night")
+	ok(IsColor(window, unpack(before)), "back as it was")
+	ok(IsColor(K.COLORS.gold, unpack(gold)))
+	ok(IsColor(own.gold, 0.1, 0.9, 0.1), "the addon's own too")
+	S:Close()
+end)
+
+test("look: panels, their buttons and text windows follow without being built again", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local pressed = 0
+	local P = K.NewPanel({ name = "LookPanel", title = "Panel", width = 400, height = 300, buttons = {
+		{ "Do it", 80, function()
+			pressed = pressed + 1
+		end, primary = true },
+	} })
+	local flat = K.FlatButton(P.body, "Flat", 90, function()
+		pressed = pressed + 1
+	end)
+	local calls = 0
+	K.OnLook(flat, function()
+		calls = calls + 1
+	end)
+	P:Show()
+	local T = K.NewTextWindow("LookText")
+	T:Show("Text", "some text")
+	local frame, text, label = P.frame, T.frame, flat.label
+	K.SetLook("forever")
+	eq(P.frame, frame, "the same panel")
+	ok(P.frame:IsShown() and T.frame:IsShown(), "both still open")
+	eq(T.frame, text)
+	eq(flat.label, label, "addons reach the same label")
+	eq(label.text, "Flat")
+	flat.scripts.OnClick(flat)
+	eq(pressed, 1, "the button still works")
+	eq(calls, 1, "an addon can follow the look itself")
+	K.SetLook("night")
+	eq(calls, 2)
+end)
+
+test("look: the choice is saved with every addon of the family and comes back at login", function()
+	local state = Mock.DefaultState()
+	local ns = Mock.Login(state)
+	local K, other, late = Kit(), {}, nil
+	K.RegisterSuite({ key = "LookOther", title = "Other", open = function() end, db = function()
+		return other
+	end })
+	-- An addon whose saved settings are not there yet is no trouble.
+	K.RegisterSuite({ key = "LookLate", title = "Late", open = function() end, db = function()
+		return late
+	end })
+	K.SetLook("forever")
+	eq(ns.PYB.db.menuLook.look, "forever")
+	eq(other.menuLook.look, "forever")
+	eq(other.menuLook.at, ns.PYB.db.menuLook.at, "the same choice")
+	late = {}
+	K.SyncLook()
+	eq(late.menuLook.look, "forever", "a late one gets it as well")
+	-- The next login: a new kit, only the saved settings are left.
+	state.savedDB = ns.PYB.db
+	Mock.Login(state)
+	ok(Kit() ~= K, "a new session")
+	eq(Kit().Look(), "night", "before the first loading screen is over")
+	Mock.Fire("PLAYER_ENTERING_WORLD")
+	eq(Kit().Look(), "forever")
+end)
+
+test("look: of several saved choices the newest wins, damaged ones are ignored", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local old = { menuLook = { look = "forever", at = 100 } }
+	local new = { menuLook = { look = "night", at = 200 } }
+	local broken = { menuLook = { look = "pink", at = 900 } }
+	local text = { menuLook = "forever" }
+	for i, db in ipairs({ old, new, broken, text }) do
+		K.RegisterSuite({ key = "LookSaved" .. i, title = "Saved", open = function() end, db = function()
+			return db
+		end })
+	end
+	K.SyncLook()
+	eq(K.Look(), "night", "an addon that was switched off does not bring its old choice back")
+	eq(old.menuLook.look, "night")
+	eq(old.menuLook.at, 200)
+	eq(broken.menuLook.look, "night", "put right")
+	eq(text.menuLook.look, "night")
+	-- A clock set back: the choice made now still counts as the newest.
+	new.menuLook.at = os.time() + 1000000
+	K.SyncLook()
+	K.SetLook("forever")
+	ok(new.menuLook.at > os.time() + 1000000, "later than the choice before it")
+	eq(new.menuLook.look, "forever")
+	K.SyncLook()
+	eq(K.Look(), "forever")
+end)
+
+test("look: PackYerBags' own menu opens in both looks, every page", function()
+	local ns = Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	local S = K.SuiteEntry("PackYerBags").window()
+	local errors = {}
+	S.onError = function(text)
+		errors[#errors + 1] = text
+	end
+	S:Open()
+	for _, look in ipairs({ "forever", "night" }) do
+		for _, def in ipairs(S.defs) do
+			if def.key then
+				S:Select(def.key)
+				K.SetLook(look == "night" and "forever" or "night")
+				K.SetLook(look)
+				Mock.RunTimers()
+				eq(S.current, def.key)
+				ok(S:IsShown())
+			end
+		end
+	end
+	eq(table.concat(errors, "; "), "")
+	eq(ns.PYB.db.menuLook.look, "night")
+	S:Close()
+end)
+
 print(("%d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	os.exit(1)

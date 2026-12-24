@@ -102,6 +102,10 @@ local function NewFrame(kind, name)
 	function f:SetHeight(h)
 		self.height = h
 	end
+	-- Kept so tests can see how big a window was made.
+	function f:SetSize(w, h)
+		rawset(self, "sized", { w, h })
+	end
 	function f:SetJustifyH(h)
 		self.justifyH = h
 	end
