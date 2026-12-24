@@ -2227,6 +2227,27 @@ test("look: the choice is on the first page, once, and out of the way of the pag
 	moved:Close()
 end)
 
+test("look: a light strip has soft edges in WoW Forever and is flat in the night look", function()
+	Mock.Login(Mock.DefaultState())
+	local K = Kit()
+	K.SetLook("forever")
+	local parent, made = CreateFrame("Frame"), {}
+	parent:SetHeight(104)
+	local create = parent.CreateTexture
+	parent.CreateTexture = function(...)
+		local t = create(...)
+		made[#made + 1] = t
+		return t
+	end
+	K.Tex(parent, K.COLORS.row)
+	eq(#made, 7, "the strip and its six layers")
+	ok(made[2]:IsShown() and made[7]:IsShown(), "the layers show")
+	K.SetLook("night")
+	ok(not made[2]:IsShown() and not made[7]:IsShown(), "and are gone in the night look")
+	K.Tex(parent, K.COLORS.panel)
+	eq(#made, 8, "any other color is one flat texture")
+end)
+
 test("look: the footer's button swaps the look from any page", function()
 	Mock.Login(Mock.DefaultState())
 	local K = Kit()
