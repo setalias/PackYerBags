@@ -17,7 +17,7 @@ Languages: English, Deutsch, Français, Español.
 * **Junk first.** Trash and grey junk before anything still worth having.
 * **Resizable.** Drag the corner: sideways for longer names, up or down for 1 to 15 items.
 * **Honest about value.** If nothing is cheaper than the loot, it says so and picks nothing.
-* **Auction prices.** Recent Auctionator, auxForever or TSM prices count when installed.
+* **Auction prices.** Recent Auctionator, Auctioneer, TSM, auxForever or AHDB prices count when installed.
 * **You choose what can go.** Gear by quality, trade goods, white consumables and junk.
 * **Never the wrong thing.** Never Pawn upgrades, set pieces, uncollected looks, keys, bags, recipes, gems, pets or mounts.
 * **Knows your quest items.** BagsNasty's smarts are built in. With QuestieDB, finished quest items can go.
@@ -60,7 +60,7 @@ Settings: left-click the minimap button, or type `/pyb`.
 
 **Do I need BagsNasty for the quest smarts?** No. PackYerBags makes the same calls on its own. BagsNasty adds what you see: verdicts on tooltips, bag marks and a list of what to sell or trash.
 
-**Does it need other addons?** No. QuestieDB, Auctionator (or auxForever or TSM), Pawn and BagsNasty make it smarter when installed. Without QuestieDB, quest items are kept.
+**Does it need other addons?** No. QuestieDB, an auction addon, Pawn and BagsNasty make it smarter when installed. Without QuestieDB, quest items are kept.
 
 ## License
 

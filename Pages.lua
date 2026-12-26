@@ -200,7 +200,7 @@ function PYB.StatusLines()
 	local sources = Kit.AuctionSources()
 	local lines = {
 		#sources > 0 and L["Auction prices from %s"]:format(table.concat(sources, ", "))
-			or L["No auction addon (Auctionator, auxForever, TSM): vendor prices only"],
+			or L["No auction addon: vendor prices only"],
 		PYB.PawnReady() and L["Pawn: found, upgrades are kept"] or L["Pawn: not installed"],
 		_G.BagsNastyAPI and L["BagsNasty: found, its Sell and Trash items can be offered"] or L["BagsNasty: not installed"],
 	}

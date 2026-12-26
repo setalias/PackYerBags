@@ -2082,7 +2082,7 @@ test("Full bags at a trade, a Need or Greed roll, or when a quest's item won't f
 	eq(ns.PYB.state.loot.reason, "MAIL")
 end)
 
-test("Auction prices from Auctionator, then auxForever, then TradeSkillMaster", function()
+test("Auction prices from Auctionator, then auxForever, TradeSkillMaster, Auctioneer and AHDB", function()
 	local state = Mock.DefaultState()
 	Mock.Login(state)
 	local K = Kit()
@@ -2098,7 +2098,26 @@ test("Auction prices from Auctionator, then auxForever, then TradeSkillMaster", 
 	eq((K.AuctionPrice("PackYerBags", 2)), 700, "TSM when aux has none")
 	eq(K.AuctionPrice("PackYerBags", 3), nil)
 	eq(table.concat(K.AuctionSources(), ","), "auxForever,TradeSkillMaster")
-	_G.AuxForeverAPI, _G.TSM_API = nil, nil
+	_G.AucAdvanced = { API = { GetMarketValue = function(item)
+		return tonumber(tostring(item):match("%d+")) == 3 and 900 or nil, 5, 2
+	end } }
+	_G.GetServerTime = function()
+		return 1000000
+	end
+	_G.AuctionDB = { PlayerHouse = function()
+		return "Horde"
+	end, LastPrice = function(_, id)
+		return id == 4 and { 1000000 - 86400 * 2 - 5, 1100, 1500, 3 } or nil
+	end }
+	local market, unknown = K.AuctionPrice("PackYerBags", 3)
+	eq(market, 900, "Auctioneer's market value")
+	eq(unknown, nil, "Auctioneer has no age")
+	local lowest, days = K.AuctionPrice("PackYerBags", 4)
+	eq(lowest, 1100, "AHDB's lowest price")
+	eq(days, 2)
+	eq(table.concat(K.AuctionSources(), ","), "auxForever,TradeSkillMaster,Auctioneer,AHDB")
+	_G.AuxForeverAPI, _G.TSM_API, _G.AucAdvanced, _G.AuctionDB = nil, nil, nil, nil
+	_G.GetServerTime = nil
 end)
 
 test("The minimap tooltip and the status page say how many bag slots are free", function()

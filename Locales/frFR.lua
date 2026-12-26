@@ -207,7 +207,7 @@ ns.PYB.AddLocale("frFR", {
 	["Needs %d free slots. You have %d."] = "Il faut %d emplacements libres. Vous en avez %d.",
 	["Needs room"] = "Demande de la place",
 	["Never"] = "Jamais",
-	["No auction addon (Auctionator, auxForever, TSM): vendor prices only"] = "Aucun addon d'enchères (Auctionator, auxForever, TSM) : prix des marchands seulement",
+	["No auction addon: vendor prices only"] = "Aucun addon d'enchères : prix des marchands seulement",
 	["No keep limit"] = "Pas de limite",
 	["No limits yet."] = "Pas encore de limites.",
 	["Off"] = "Désactivé",

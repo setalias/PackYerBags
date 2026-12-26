@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Auction prices from Auctioneer and Auction House DataBase (AHDB) too, after Auctionator, auxForever and TradeSkillMaster.
+
 ## 1.7.0
 
 ### Changed

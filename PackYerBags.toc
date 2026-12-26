@@ -15,7 +15,7 @@
 ## X-Curse-Project-ID: 1856462
 ## X-Localizations: enUS, deDE, frFR, esES, esMX
 ## IconTexture: Interface\AddOns\PackYerBags\Libs\ForeverKit\media\badge_PYB
-## OptionalDeps: QuestieDB, Auctionator, auxForever, TradeSkillMaster, Pawn, BagsNasty
+## OptionalDeps: QuestieDB, Auctionator, auxForever, TradeSkillMaster, Auc-Advanced, AuctionDB, Pawn, BagsNasty
 ## SavedVariables: PackYerBagsDB
 
 Libs\LibStub\LibStub.lua
