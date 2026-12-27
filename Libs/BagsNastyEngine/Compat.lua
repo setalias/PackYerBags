@@ -800,6 +800,53 @@ function Compat.Skills()
 	return skills
 end
 
+-- The recipes learned in the open profession window: skillLine, { [recipeID] = { name =,
+-- reagents = { [itemID] = count } } }. Nil when the window shows someone else's profession
+-- (a link, a guild list, an NPC) or nothing is listed yet. Out of combat only.
+function Compat.ProfessionRecipes()
+	local T = _G.C_TradeSkillUI
+	if type(T) ~= "table" or (type(InCombatLockdown) == "function" and InCombatLockdown()) then
+		return nil
+	end
+	for _, name in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsNPCCrafting" }) do
+		if type(T[name]) == "function" and T[name]() then
+			return nil
+		end
+	end
+	if type(T.GetRecipeInfo) ~= "function" or type(T.GetRecipeSchematic) ~= "function" then
+		Note("ProfessionRecipes", "missing")
+		return nil
+	end
+	local base = type(T.GetBaseProfessionInfo) == "function" and Try("ProfessionRecipes", T.GetBaseProfessionInfo)
+	local skillLine = type(base) == "table" and Number(base.professionID)
+	local ids = (type(T.GetAllRecipeIDs) == "function" and Try("ProfessionRecipes", T.GetAllRecipeIDs))
+		or (type(T.GetFilteredRecipeIDs) == "function" and Try("ProfessionRecipes", T.GetFilteredRecipeIDs))
+	if not skillLine or type(ids) ~= "table" or #ids == 0 then
+		return nil
+	end
+	Note("ProfessionRecipes", "modern")
+	local recipes = {}
+	for _, id in ipairs(ids) do
+		local info = Try("ProfessionRecipes", T.GetRecipeInfo, id)
+		local name = type(info) == "table" and String(info.name)
+		if name and info.learned and not ns.IsSecret(name) then
+			local schematic = Try("ProfessionRecipes", T.GetRecipeSchematic, id, false)
+			local reagents = {}
+			for _, slot in ipairs(type(schematic) == "table" and schematic.reagentSlotSchematics or {}) do
+				local count = Number(slot.quantityRequired) or 1
+				for _, reagent in ipairs(slot.reagents or {}) do
+					local itemID = Number(reagent.itemID)
+					if itemID then
+						reagents[itemID] = count
+					end
+				end
+			end
+			recipes[id] = { name = name, reagents = reagents }
+		end
+	end
+	return skillLine, recipes
+end
+
 -- What an item's own tooltip says that matters for a verdict: { use = the "Use:" line or nil,
 -- conjured, classRestricted, otherClass (not for the player's class), classes, known ("Already known") },
 -- or nil when the tooltip is not ready.

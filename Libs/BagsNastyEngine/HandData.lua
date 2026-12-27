@@ -347,6 +347,9 @@ local FISHING = "A fishing prize you can't buy."
 local SKINNING = "Raises your skinning skill. A rare drop."
 Data.KEPT_FOR = {
 	[19141] = "Removes bleeds. Worth holding on to.", -- Luffa
+	-- Student Fodder: an instant heal and class resource, then more healing over 12 seconds (Trail
+	-- Snack, spell 436432). In Forever it gives no rested experience. Checked 2026-12-27.
+	[216619] = "Heals you mid-fight. Save it for an elite or an ambush.",
 	[11122] = REWARD, -- Carrot on a Stick
 	[2820] = REWARD, -- Nifty Stopwatch
 	[4984] = REWARD, -- Skull of Impending Doom

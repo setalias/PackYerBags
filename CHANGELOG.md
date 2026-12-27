@@ -5,6 +5,9 @@
 ### Added
 - Auction prices from Auctioneer and Auction House DataBase (AHDB) too, after Auctionator, auxForever and TradeSkillMaster.
 
+### Changed
+- Student Fodder is never offered for deleting: it heals you mid-fight.
+
 ## 1.7.0
 
 ### Changed
