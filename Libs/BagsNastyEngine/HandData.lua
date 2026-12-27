@@ -412,6 +412,15 @@ for itemID in pairs(Data.KEPT_FOR) do
 	Data.PROTECTED[itemID] = Data.PROTECTED[itemID] or true
 end
 
+-- Gear that drops only to be handed in. Once its quest is done it sells, whatever the character's
+-- level. Other quest gear within reach of the level stays the player's call (AfterQuests).
+Data.QUEST_GEAR = {
+	-- Weapons of Choice (893), the quest's three objectives in QuestieDB Forever. 2026-12-27.
+	[5092] = true, -- Charred Razormane Wand
+	[5093] = true, -- Razormane Backstabber
+	[5094] = true, -- Razormane War Shield
+}
+
 -- QuestSort ids (negative zoneOrSort) of holidays and recurring events: the event's name where
 -- the tooltip can say it, true otherwise.
 Data.EVENT_SORTS = {

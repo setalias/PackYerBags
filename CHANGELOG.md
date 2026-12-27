@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The wand, dagger and shield for Weapons of Choice count as sellable once the quest is done.
+
 ## 1.8.0
 
 ### Added

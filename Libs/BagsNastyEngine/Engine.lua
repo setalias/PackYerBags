@@ -55,6 +55,7 @@ Engine.RETIRED = Data.RETIRED
 Engine.HAND = Data.HAND
 Engine.PROTECTED = Data.PROTECTED
 Engine.KEPT_FOR = Data.KEPT_FOR
+Engine.QUEST_GEAR = Data.QUEST_GEAR
 Engine.REWARD_NOTES = Data.REWARD_NOTES
 Engine.TURNIN_REWARD_NOTES = Data.TURNIN_REWARD_NOTES
 Engine.SEASONAL_QUESTS = Data.SEASONAL_QUESTS
@@ -534,10 +535,11 @@ end
 -- What happens to an item whose quests are all over. This is the case BagsNasty exists for:
 -- items the game does not file as quest items but that only mattered for a quest. Anything that
 -- is not gear and not a crafting material is trash, or sold when a vendor buys it. Soulbound gear
--- far below the character's level is outgrown and goes the same way; other gear is the player's
--- call. Materials were kept by an earlier rule. Never trash, the player's call instead: summoning
--- and reusable items, items tied to the quest by name only, and mission goods. Usable goods get
--- no action at all (nil), like materials.
+-- far below the character's level is outgrown and goes the same way, and so does gear that only
+-- drops to be handed in (QUEST_GEAR); other gear is the player's call. Materials were kept by an
+-- earlier rule. Never trash, the player's call instead: summoning and reusable items, items tied
+-- to the quest by name only, and mission goods. Usable goods get no action at all (nil), like
+-- materials.
 local function AfterQuests(result, item, ctx, settings)
 	-- A summoning item whose quest is done: the summoned creature still drops loot.
 	if HasRole(result, "summons") then
@@ -573,7 +575,7 @@ local function AfterQuests(result, item, ctx, settings)
 		result.questClass = true
 		return VendorPays(item) or "DISCARD"
 	end
-	if Equippable(item) then
+	if Equippable(item) and not Engine.QUEST_GEAR[result.itemID] then
 		-- Soulbound quest gear far below the character's level has been outgrown.
 		local level = ctx.character and ctx.character.level
 		local threshold = settings.outleveledThreshold or 0
