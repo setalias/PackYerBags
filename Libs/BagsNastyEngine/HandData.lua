@@ -348,8 +348,9 @@ local SKINNING = "Raises your skinning skill. A rare drop."
 Data.KEPT_FOR = {
 	[19141] = "Removes bleeds. Worth holding on to.", -- Luffa
 	-- Student Fodder: an instant heal and class resource, then more healing over 12 seconds (Trail
-	-- Snack, spell 436432). In Forever it gives no rested experience. Checked 2026-12-27.
-	[216619] = "Heals you mid-fight. Save it for an elite or an ambush.",
+	-- Snack, spell 436432). In Forever it gives no rested experience. Seen in game
+	-- 2026-12-28: 500 health, 176 every 2 sec for 12 sec, 900 mana.
+	[216619] = "Heals about 1,550 over 12 sec, plus 900 mana.\nSave it for an elite or an ambush.",
 	[11122] = REWARD, -- Carrot on a Stick
 	[2820] = REWARD, -- Nifty Stopwatch
 	[4984] = REWARD, -- Skull of Impending Doom
@@ -378,6 +379,14 @@ Data.KEPT_FOR = {
 	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
 	[274444] = PVP, -- Greater Insignia of the Horde
 	[274445] = PVP, -- Greater Insignia of the Alliance
+}
+-- The same line for a class it reads differently for: [itemID] = { [class] = "one short why line" }.
+Data.KEPT_FOR_CLASS = {
+	-- Student Fodder gives a class without mana its own resource (amount not seen in game yet).
+	[216619] = {
+		WARRIOR = "Heals about 1,550 over 12 sec, plus rage.\nSave it for an elite or an ambush.",
+		ROGUE = "Heals about 1,550 over 12 sec, plus energy.\nSave it for an elite or an ambush.",
+	},
 }
 -- A quest reward no quest needs, with a word on why it might matter, said in place of "Keep it if
 -- you use it.": [itemID] = "one short line". The verdict stays Maybe, the player decides.
