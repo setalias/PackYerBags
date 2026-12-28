@@ -10,7 +10,8 @@
 --
 -- objective: an item in the bags whose name matches an item objective of a quest in the log.
 -- provided:  a quest-looking item that showed up in the bags within a few seconds of accepting a
---            quest.
+--            quest. A reward is not: accepting the next quest right after a turn-in puts the last
+--            quest's rewards in the bags at the same moment.
 
 local _, ns = ...
 
@@ -19,7 +20,8 @@ ns.Learn = Learn
 
 Learn.PROVIDED_WINDOW = 10 -- seconds after accepting a quest
 
-local accepted = {} -- { questID, at, before = { [itemID] = true } }
+local accepted = {} -- { questID, at, afterTurnin, before = { [itemID] = true } }
+local turnedInAt -- when a quest was last turned in
 
 -- The learned links, account-wide in BagsNastyDB: { items = { [itemID] = { [questID] = role } },
 -- quests = { [questID] = name } }. nil before the database loads.
@@ -65,14 +67,17 @@ local function CarriedIDs(snapshot)
 end
 
 -- Only items that look like quest hand-outs count, so loot picked up in the same moment is never
--- tied to the quest: quest-class items, or soulbound ones vendors will not buy.
-function Learn.LooksHandedOut(group)
+-- tied to the quest: quest-class items, or soulbound ones vendors will not buy. Right after a
+-- turn-in (afterTurnin) those may be its rewards, so only quest-class items count.
+function Learn.LooksHandedOut(group, afterTurnin)
 	local facts = group.item
 	if not facts then
 		return false
 	end
 	if facts.classID == 12 then
 		return true
+	elseif afterTurnin then
+		return false
 	end
 	local bound = false
 	for _, stack in ipairs(group.stacks or {}) do
@@ -107,7 +112,7 @@ function Learn.FromSnapshot(snapshot)
 			accepted.questID = nil
 		else
 			for _, group in ipairs(snapshot.groups or {}) do
-				if not accepted.before[group.itemID] and Learn.LooksHandedOut(group) then
+				if not accepted.before[group.itemID] and Learn.LooksHandedOut(group, accepted.afterTurnin) then
 					Remember(store, group.itemID, accepted.questID, "provided", titles[accepted.questID])
 				end
 			end
@@ -148,6 +153,9 @@ ns.Listen("SNAPSHOT_UPDATED", function(snapshot)
 end)
 
 ns.Listen("LOGIN", function()
+	ns.On("QUEST_TURNED_IN", function()
+		turnedInAt = ns.Now()
+	end)
 	ns.On("QUEST_ACCEPTED", function(_, a, b)
 		-- Modern clients pass the quest id; older ones pass the log index first.
 		local questID = ns.Number(b) or ns.Number(a)
@@ -156,6 +164,7 @@ ns.Listen("LOGIN", function()
 		end
 		accepted.questID = questID
 		accepted.at = ns.Now()
+		accepted.afterTurnin = turnedInAt ~= nil and accepted.at - turnedInAt <= Learn.PROVIDED_WINDOW
 		accepted.before = CarriedIDs(ns.snapshot)
 		ns.RequestScan("quest accepted")
 	end)

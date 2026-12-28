@@ -351,8 +351,14 @@ function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
 	-- What the player's own quest log taught us (works without QuestieDB).
 	if ns.Learn then
 		for _, link in ipairs(ns.Learn.LinksFor(itemID)) do
-			-- "objective": an item in the bags had the name a quest log objective asked for.
-			Add(link[1], link[2], link[2] == "objective")
+			-- "provided" on a reward that is no quest item, or that is kept for its own use (Student
+			-- Fodder), was learned by mistake: it came from the quest turned in just before this one
+			-- was accepted.
+			local questItem = questClass and not (ns.HandData and ns.HandData.KEPT_FOR[itemID])
+			if link[2] ~= "provided" or questItem or not QuestData.RewardOf(itemID) then
+				-- "objective": an item in the bags had the name a quest log objective asked for.
+				Add(link[1], link[2], link[2] == "objective")
+			end
 		end
 	end
 	-- Our own list, only when nothing above knows the item: a piece used to make another item

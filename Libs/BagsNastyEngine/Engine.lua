@@ -667,6 +667,13 @@ local function QuestLinks(item, ctx, logged)
 	return kept, links
 end
 
+-- True when a protected item (Engine.PROTECTED, Engine.KEPT_FOR) is only used along the way of a
+-- quest: it was handed out with it or helps with it, and stays with the player (Evergreen Pouch,
+-- Dalaran Sewer Key). Only a quest that asks for the item takes it (Frostwolf Insignia).
+local function OwnUse(itemID, role)
+	return Engine.PROTECTED[itemID] ~= nil and role ~= "objective" and role ~= "starts"
+end
+
 -- Records every linked quest's state on result.quests. Returns has (a set of the states seen)
 -- and whether an open quest is one the item starts.
 local function CollectQuests(result, links, ctx, settings)
@@ -679,6 +686,7 @@ local function CollectQuests(result, links, ctx, settings)
 			questID = questID,
 			name = q.name,
 			role = role,
+			tool = OwnUse(result.itemID, role) or nil, -- used along the way, never handed in
 			byName = link.byName, -- only a name ties the item to this quest
 			state = state,
 			why = why,
@@ -1179,7 +1187,7 @@ function Engine.ReadyTurnin(result, item, ctx)
 	end
 	for _, q in ipairs(result.quests) do
 		local ready = false
-		if DELIVERED_ROLES[q.role] then
+		if DELIVERED_ROLES[q.role] and not q.tool then
 			if q.state == "ACTIVE" then
 				-- The game says complete and every objective says done: either alone has been
 				-- seen to disagree with the turn-in window.
@@ -1220,7 +1228,7 @@ function Engine.TurninFor(result, ctx)
 	-- The order QuestRules speaks in, so the turn-in line belongs to the quest the sentence names.
 	for _, wanted in ipairs({ "ACTIVE", "SEASONAL", "REPEATABLE", "OPEN", "OUTLEVELED" }) do
 		for _, q in ipairs(result.quests) do
-			if q.state == wanted then
+			if q.state == wanted and not q.tool then
 				local t = ctx.Turnin(q.questID)
 				if t then
 					t.questID = q.questID

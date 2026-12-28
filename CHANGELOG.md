@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Soulbound quest rewards are no longer mistaken for leftovers of the quest you accepted right after, so they are not offered for deleting because of it.
+
 ## 1.8.1
 
 ### Fixed
