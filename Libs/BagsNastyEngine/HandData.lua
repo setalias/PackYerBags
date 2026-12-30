@@ -217,7 +217,13 @@ local ZG_PIECE = { "KEEP", "Piece of a Zul'Gurub class trinket.\nCombine with a 
 local SAYGE_WORDS = { "DISCARD", "A fortune from Sayge, just for fun. It starts no quest." }
 local DARKMOON_DECK = { "KEEP", "A Darkmoon deck. Turn it in at the Darkmoon Faire." }
 
--- Items no quest links, checked by hand: [itemID] = { action, what to say }.
+-- The Scarlet Banner puzzle: four Echoes from graves, each used at its archivist's statue in the
+-- Scarlet Monastery Library, in this order. Wowhead's Forever guide "Scarlet Banner Puzzle
+-- Locations" and mmo-champion.com agree, 2026-12-30.
+local ECHO = "One of four Echoes for the Scarlet Banner, a campsite decoration.\n"
+
+-- Items no quest links, checked by hand: [itemID] = { action, what to say }. An optional
+-- others = { action, what to say } speaks instead when the item is for another class.
 Data.HAND = {
 	-- Zul'Gurub, Edge of Madness: the boss each summons drops one of these four pieces, which go
 	-- with a Punctured Voodoo Doll into a class trinket.
@@ -255,6 +261,25 @@ Data.HAND = {
 	-- while it is carried. Free again from Maybess Riverbreeze or Arathandris Silversky.
 	[11511] = {
 		"REVIEW", "Felwood's salve items only drop while you carry it. Maybess Riverbreeze in Felwood gives a new one.",
+	},
+	-- Scarlet Banner puzzle.
+	[215425] = { "KEEP", ECHO .. "Use it 1st, at the warrior statue in Scarlet Monastery Library." }, -- Swamp Echo
+	[215427] = { "KEEP", ECHO .. "Use it 2nd, at the mage statue in Scarlet Monastery Library." }, -- Arathi Echo
+	[215428] = { "KEEP", ECHO .. "Use it 3rd, at the paladin statue in Scarlet Monastery Library." }, -- Theramore Echo
+	[215426] = { "KEEP", ECHO .. "Use it 4th, at the priest statue in Scarlet Monastery Library." }, -- Graveyard Echo
+	-- Rune of Opening: for the Hidden Strongboxes (object 2039). warcraft.wiki.gg and Wowhead, 2026-12-30.
+	[3745] = {
+		"REVIEW", "Opens Hidden Strongboxes in the Dalaran ruins, Alterac Mountains.\nMostly vendor junk inside.",
+	},
+	-- Rusted Cage Key: the cage holds the library book A Luddite's Guide to Caring for Your Demonic
+	-- Pet (quest 79953). Mage only, though it drops for everyone; other classes loot the book
+	-- through the cage. Many player reports on Wowhead's Forever pages, December 2026.
+	[216523] = {
+		"REVIEW",
+		"Opens the cage around a library book in Fallow Sanctuary, Swamp of Sorrows.\nNo use once you have the book.",
+		others = {
+			"DISCARD", "Only Mages can use it.\nYou can often loot the caged library book in Fallow Sanctuary without it.",
+		},
 	},
 	[13159] = { "DISCARD", "Waste from making a Resonating Skull. No use." }, -- Bone Dust
 	[20541] = { "VENDOR", "Twilight's Hammer newsletter to read. No quest uses it." }, -- Decoded Twilight Text

@@ -929,11 +929,15 @@ local ORDINARY_CLASSES = { [1] = true, [2] = true, [3] = true, [4] = true, [5] =
 	[9] = true, [11] = true, [16] = true, [19] = true }
 local ODD_CONSUMABLES = { [0] = true, [8] = true } -- devices and "Other"
 
--- Fires the hand-checked note for an item in Engine.HAND. Returns true when there is one.
+-- Fires the hand-checked note for an item in Engine.HAND (its others entry when the item is for
+-- another class). Returns true when there is one.
 function Engine.HandNote(result, item)
 	local hand = Engine.HAND[item.itemID]
 	if not hand then
 		return false
+	end
+	if item.otherClass and hand.others then
+		hand = hand.others
 	end
 	local action = hand[1]
 	if action == "VENDOR" and not VendorPays(item) then

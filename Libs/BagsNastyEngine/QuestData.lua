@@ -413,6 +413,37 @@ function QuestData.LinksFor(itemID, clientStartsQuest, depth, name, questClass)
 	return out
 end
 
+-- True when a creature drops an item that a quest in the log (Compat.QuestLog) still asks for.
+function QuestData.Drops(quest, npcID)
+	if not QuestData.Provider() then
+		return false
+	end
+	local ok, v = pcall(QuestDB.GetAll, quest.questID, { "objectives" })
+	local wanted = ok and type(v) == "table" and type(v[1]) == "table" and v[1][3]
+	if type(wanted) ~= "table" then
+		return false
+	end
+	for _, o in ipairs(wanted) do
+		local itemID = type(o) == "table" and Number(o[1])
+		local found, item = pcall(ItemDB.GetAll, itemID, { "name", "npcDrops" })
+		if itemID and found and type(item) == "table" and type(item[2]) == "table" then
+			-- The log says by name which items are collected already.
+			local name, finished = String(item[1]), false
+			for _, objective in ipairs(quest.objectives) do
+				if name and objective.itemName and objective.itemName:lower() == name:lower() then
+					finished = objective.finished
+				end
+			end
+			for _, id in ipairs(finished and {} or item[2]) do
+				if id == npcID then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
 -- The quest that hands out an item as its reward (QuestieDB ItemDB.questRewards), or nil. Used only
 -- when no quest needs the item: then it is a keepsake or a tool, not something to turn in.
 function QuestData.RewardOf(itemID)
