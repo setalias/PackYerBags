@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- The settings menu has a new layout: every page has its own icon, and each section sits in a box.
+- The settings menu has a new layout, with page icons and each section in a box.
 - What can be offered shows what your bags would give up right now, and follows every setting as you change it.
 
 ### Fixed
