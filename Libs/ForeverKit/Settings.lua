@@ -104,7 +104,7 @@ local BAR_H, CARD_H, SIDE_X, SIDE_W, BODY_X, EDGE_X = 32, 60, 6, 214, 226, 6
 local TAB_SIZE, TAB_TOP = 50, 42 -- a side tab at its largest; where the first one starts
 local POWER_ICON, POWER_BOX = 14, 30 -- a heading's power button: the icon drawn, and the square that takes the click
 local ICON_ALPHA = 0.6 -- the pictures in the nav, quieter than the names beside them
-local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lists several addons
+local HEAD_ICON = 18 -- an addon's icon beside its heading, in a window that lists several addons
 local PAGE_ICON, ICON_INSET = 18, 40 -- a page's own picture in the nav; where the names start in a nav with pictures
 local GRID_H, GRID_GAP = 28, 4 -- a tile of page:CheckGrid, and the room between two
 local BOX_GAP = 8 -- a section box: the room it leaves for the page's scroll thumb
@@ -2737,14 +2737,14 @@ function Window:HeadButton(nav, def)
 	Fit()
 	b:SetScript("OnSizeChanged", Fit)
 	local head = { button = b, inset = 18 }
-	local texture = Kit.BadgeIcon(def.group)
+	local texture = Kit.MenuIcon(def.group)
 	if texture then
 		local icon = b:CreateTexture(nil, "ARTWORK")
 		icon:SetTexture(texture)
 		icon:SetSize(HEAD_ICON, HEAD_ICON)
-		icon:SetPoint("LEFT", 16, 0)
+		icon:SetPoint("LEFT", ICON_INSET - 25, 0)
 		head.icon = icon
-		head.inset = 16 + HEAD_ICON + 8
+		head.inset = ICON_INSET
 	end
 	b:SetScript("OnEnter", function()
 		hover:Show()
@@ -3450,6 +3450,14 @@ local BADGES = { BN = true, PYB = true, PP = true, TR = true, FS = true, GS = tr
 function Kit.BadgeIcon(key)
 	local initials = Kit.SuiteBadge({ key = key })
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil
+end
+
+-- The same art without its black background (media/cut_<initials>.tga), for an addon listed in another
+-- one's menu. An addon without a cut-out shows its icon as it is.
+local CUTOUTS = { PYB = true, FS = true, LS = true }
+function Kit.MenuIcon(key)
+	local initials = Kit.SuiteBadge({ key = key })
+	return CUTOUTS[initials] and (Kit.MEDIA .. "cut_" .. initials) or Kit.BadgeIcon(key)
 end
 
 -- The registered entry for an addon key, or nil.
