@@ -2350,14 +2350,6 @@ function Window:NavButton(nav, def)
 		PageIcon(icon, def.icon)
 		icon:SetSize(PAGE_ICON, PAGE_ICON)
 		icon:SetPoint("LEFT", self:NavInset() - 25, 0)
-	elseif not headed and self:NavInset() >= ICON_INSET then
-		-- Beside pages with pictures, a page without one gets a plain bullet, so the list stays even.
-		local bullet = b:CreateTexture(nil, "ARTWORK")
-		bullet:SetTexture(Kit.MEDIA .. "bullet")
-		bullet:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 0.75)
-		bullet:SetSize(8, 8)
-		bullet:SetPoint("CENTER", b, "LEFT", self:NavInset() - 25 + PAGE_ICON / 2, 0)
-		b.bullet = bullet -- for tests
 	end
 	label:SetText(def.label)
 	if def.power and not headed then

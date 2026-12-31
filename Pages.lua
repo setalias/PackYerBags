@@ -326,9 +326,11 @@ PYB.PAGES = {
 	{ key = "swap", icon = PYB.MEDIA .. "page-swap",
 		label = L["Swap window"], subtitle = L["Bags full? Swap your cheapest junk for the loot."],
 		build = BuildSwap, db = DB },
-	{ key = "offer", label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
+	{ key = "offer", icon = PYB.MEDIA .. "page-offer",
+		label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
 		build = BuildOffer, db = DB, pinned = { height = STRIP_H, build = BuildStrip } },
-	{ key = "never", label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
+	{ key = "never", icon = PYB.MEDIA .. "page-never",
+		label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
 		build = BuildNever, db = DB },
 }
 

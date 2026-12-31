@@ -288,17 +288,17 @@ test("settings: the gear quality row saves each quality", function()
 	eq(ns.PYB.db.gear2, true, "green turned on")
 end)
 
-test("menu: a page without a picture gets a bullet, one with a picture does not", function()
+test("menu: every page has a picture", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	ns.PYB.OpenSettings("swap")
-	local pages = {}
+	local seen = 0
 	for _, it in ipairs(ns.PYB.settings.navItems or {}) do
 		if it.def and it.def.key then
-			pages[it.def.key] = rawget(it.button, "bullet") ~= nil
+			seen = seen + 1
+			ok(it.def.icon, it.def.key .. " has a picture")
 		end
 	end
-	eq(pages.swap, false)
-	eq(pages.never, true)
+	eq(seen, 4, "swap, offer, never, commands")
 end)
 
 test("settings: the offer page shows what your bags would give up now", function()
