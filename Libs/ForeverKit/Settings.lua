@@ -2376,7 +2376,7 @@ function Window:NavButton(nav, def)
 		after = tag
 	end
 	local chevron
-	if headed then
+	if headed and self.sectionList then
 		-- Beside the name: down while the sections show, right while they are folded away.
 		chevron = b:CreateTexture(nil, "ARTWORK")
 		chevron:SetTexture(Kit.MEDIA .. "chevron")
@@ -2414,7 +2414,7 @@ function Window:NavButton(nav, def)
 	end)
 	b:SetScript("OnClick", function()
 		Sound("tab")
-		if headed and self.current == def.key and not self.searching then
+		if headed and self.sectionList and self.current == def.key and not self.searching then
 			self:SetFolded(def, not self:Folded(def))
 			b.SetSelected(true)
 			self:LayoutNav()
@@ -2891,7 +2891,8 @@ end
 
 -- True when the nav lists page's sections: only in a window that asks for it (opts.sectionList), for a
 -- page that has several and is long enough to scroll. By default the nav lists pages only: the sections
--- of the open page are already in front of the player.
+-- of the open page are already in front of the player. The same goes for a page that is its own heading:
+-- without opts.sectionList it has no fold arrow and lists nothing under it.
 function Window:HasOutline(page)
 	return self.sectionList == true and #page.sections >= 2 and MostScroll(page.scroll, page.content) > 0
 end
@@ -3008,7 +3009,7 @@ function Window:LayoutNav()
 			if headed then
 				-- Not while the window is still being made: a page built before the body exists
 				-- would have no parent and never show. The first Select lists them.
-				local ready = rawget(self.frame, "body") ~= nil
+				local ready = self.sectionList and rawget(self.frame, "body") ~= nil
 				listed = ready and not self.searching and not self:Folded(it.def) and self:Built(it.def) or nil
 				if listed and #listed.sections == 0 then
 					listed = nil
