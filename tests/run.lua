@@ -325,6 +325,34 @@ test("settings: the offer page shows what your bags would give up now", function
 	list = {}
 	ns.PYB.settings:Refresh()
 	eq(ns.PYB.strip.slots[1].itemID, 11, "bags are not read in combat")
+	local reads = 0
+	ns.PYB.Candidates = function()
+		reads = reads + 1
+		return list
+	end
+	ns.PYB.strip.frame.scripts.OnSizeChanged(ns.PYB.strip.frame)
+	st.combat = false
+	ns.PYB.strip.frame.scripts.OnSizeChanged(ns.PYB.strip.frame)
+	eq(reads, 0, "a new width does not read the bags again")
+end)
+
+test("settings: the offer page opened in a fight says when its strip shows", function()
+	local st = Mock.DefaultState()
+	local ns = Mock.Login(st)
+	ns.PYB.Candidates = function()
+		return { { itemID = 11, icon = 1, count = 5 } }
+	end
+	st.combat = true
+	ns.PYB.OpenSettings("offer")
+	eq(ns.PYB.strip.none.text, "Shows after the fight.")
+	eq(ns.PYB.strip.slots[1].shown, false)
+	st.combat = false
+	ns.PYB.strip.frame.IsVisible = function()
+		return true
+	end
+	Mock.Fire("PLAYER_REGEN_ENABLED")
+	eq(ns.PYB.strip.slots[1].itemID, 11, "filled when the fight ends")
+	eq(ns.PYB.strip.none.text, "")
 end)
 
 test("/pyb on|off, minimap, log and help", function()
@@ -1730,7 +1758,8 @@ test("settings: a long page lists its sections in the menu, the one in view is m
 	eq(S.outlineUsed, 3, "listed again")
 	page.sections[1].label = page.def.label
 	S:LayoutNav()
-	eq(S.outlineUsed, 0, "not under a page whose first section has its name")
+	eq(S.outlineUsed, 2, "a first section with the page's name is left out, the others stay")
+	eq(S.outline[1].label.text, page.sections[2].label)
 end)
 
 test("settings: many addons at the foot of the menu wrap into rows under the version", function()

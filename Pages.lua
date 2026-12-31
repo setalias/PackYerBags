@@ -129,15 +129,12 @@ local strip = { slots = {} }
 PYB.strip = strip -- for tests
 local STRIP_H, STRIP_SLOTS, STRIP_SLOT = 78, 10, 36
 
--- Fills the strip. Bags are not read in combat: it keeps what it shows until the page refreshes after.
-local function PaintStrip()
-	if not strip.frame or Kit.InCombat() then
-		return
-	end
-	local list = PYB.Candidates({ family = 0, value = 0 })
+-- Draws the strip from what it last read: as many slots as fit, and the line over or instead of them.
+local function DrawStrip()
+	local list = strip.list
 	local fit = math.floor(((tonumber((strip.frame:GetWidth())) or 0) - 20 + 4) / (STRIP_SLOT + 4))
 	for i, s in ipairs(strip.slots) do
-		local c = i <= fit and list[i] or nil
+		local c = list and i <= fit and list[i] or nil
 		s.itemID = c and c.itemID or nil
 		s:SetShown(c ~= nil)
 		if c then
@@ -145,15 +142,38 @@ local function PaintStrip()
 			s.count:SetText((c.count or 1) > 1 and c.count or "")
 		end
 	end
-	strip.title:SetText(#list > 0 and L["Your bags now, first to go at the left"] or L["Your bags now"])
-	strip.none:SetText(#list == 0 and (PYB.HeldBack() or L["Nothing in your bags can be offered."]) or "")
+	strip.title:SetText(list and #list > 0 and L["Your bags now, first to go at the left"] or L["Your bags now"])
+	if not list then
+		strip.none:SetText(L["Shows after the fight."]) -- opened in combat: nothing was read yet
+	else
+		strip.none:SetText(#list == 0 and (strip.held or L["Nothing in your bags can be offered."]) or "")
+	end
 end
+
+-- Fills the strip. Bags are not read in combat: it keeps what it shows until the page refreshes after.
+local function PaintStrip()
+	if not strip.frame then
+		return
+	end
+	if not Kit.InCombat() then
+		strip.list = PYB.Candidates({ family = 0, value = 0 })
+		strip.held = #strip.list == 0 and PYB.HeldBack() or nil
+	end
+	DrawStrip()
+end
+
+-- The fight is over: a strip that is showing reads the bags it could not read before.
+PYB.On("PLAYER_REGEN_ENABLED", function()
+	if strip.frame and strip.frame:IsVisible() then
+		PaintStrip()
+	end
+end)
 
 -- Builds the strip.
 local function BuildStrip(frame)
 	local C = Kit.COLORS
 	Kit.Tex(frame, C.row):SetAllPoints()
-	strip.frame, strip.slots = frame, {}
+	strip.frame, strip.slots, strip.list = frame, {}, nil
 	strip.title = Kit.Text(frame, 11, C.dim)
 	strip.title:SetPoint("TOPLEFT", 10, -8)
 	strip.none = Kit.Text(frame, 12, C.text)
@@ -181,7 +201,7 @@ local function BuildStrip(frame)
 		end)
 		strip.slots[i] = s
 	end
-	frame:SetScript("OnSizeChanged", PaintStrip)
+	frame:SetScript("OnSizeChanged", DrawStrip) -- a new width shows more or fewer slots; the bags are not read again
 end
 
 -- What can be offered: gear by quality and the other kinds of items.

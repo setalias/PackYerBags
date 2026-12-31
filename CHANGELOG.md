@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Settings: the open page's icon in the menu is as bright as its name.
+
+### Fixed
+- What can be offered: opened in a fight, the strip of items now says it shows after the fight, and fills in when the fight ends.
+
 ## 1.9.0
 
 ### Changed

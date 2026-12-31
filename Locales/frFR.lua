@@ -243,6 +243,7 @@ ns.PYB.AddLocale("frFR", {
 	["How many items from your bags the window shows. Or drag its corner up or down."] = "Combien d'objets de vos sacs la fenêtre montre. Ou faites glisser son coin vers le haut ou le bas.",
 	["Always sell"] = "Toujours vendre",
 	["Your bags now, first to go at the left"] = "Tes sacs maintenant, les premiers à partir à gauche",
+	["Shows after the fight."] = "S'affiche après le combat.",
 	["Your bags now"] = "Tes sacs maintenant",
 	["Nothing in your bags can be offered."] = "Rien dans tes sacs ne peut être proposé.",
 })
