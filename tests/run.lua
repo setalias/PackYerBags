@@ -1734,7 +1734,7 @@ test("settings search: finds rows on every page, a click opens the page and ends
 	eq(ns.PYB.lastError, nil, "no page failed")
 end)
 
-test("settings: a long page lists its sections in the menu, the one in view is marked", function()
+test("settings: a window that asks for it lists a long page's sections in the menu", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	ns.PYB.OpenSettings("swap")
 	local S = ns.PYB.settings
@@ -1743,6 +1743,9 @@ test("settings: a long page lists its sections in the menu, the one in view is m
 	eq(S.outlineUsed, 0, "a page that fits lists nothing")
 	Sized(page, 60)
 	page:Layout()
+	S:LayoutNav()
+	eq(S.outlineUsed, 0, "the menu lists pages only, unless a window asks for its sections")
+	S.sectionList = true
 	S:LayoutNav()
 	eq(S.outlineUsed, 3, "one entry per section")
 	eq(S.outline[1].label.text, "When it opens")

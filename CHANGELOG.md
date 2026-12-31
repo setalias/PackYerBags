@@ -4,6 +4,7 @@
 
 ### Changed
 - Settings: the open page's icon in the menu is as bright as its name.
+- Settings: the menu lists pages only. The sections of the open page are no longer repeated under its name.
 
 ### Fixed
 - What can be offered: opened in a fight, the strip of items now says it shows after the fight, and fills in when the fight ends.

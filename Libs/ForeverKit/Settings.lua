@@ -20,6 +20,7 @@
 --     lookPage = "key" or false,          -- optional: where the "Menu look" choice goes (first page)
 --     defaults = DEFAULTS,                -- optional: the saved settings' defaults; adds "Reset page"
 --     boxes = true,                       -- optional: every section's rows sit in a box of their own
+--     sectionList = true,                 -- optional: the nav lists the open page's sections under it
 --     onReset = fn(pageKey),              -- optional: settings changed under you (reset or undo): apply them
 --   })
 --
@@ -2888,9 +2889,11 @@ function Window:CreateNav()
 	self:LayoutNav()
 end
 
--- True when the nav lists page's sections: it has several and is long enough to scroll.
-function Window.HasOutline(_, page)
-	return #page.sections >= 2 and MostScroll(page.scroll, page.content) > 0
+-- True when the nav lists page's sections: only in a window that asks for it (opts.sectionList), for a
+-- page that has several and is long enough to scroll. By default the nav lists pages only: the sections
+-- of the open page are already in front of the player.
+function Window:HasOutline(page)
+	return self.sectionList == true and #page.sections >= 2 and MostScroll(page.scroll, page.content) > 0
 end
 
 -- The sections the nav lists under page: the ones that show, without a first one that only says the
@@ -4499,6 +4502,7 @@ function Kit.NewSettings(opts)
 		suite = opts.suite,
 		lookPage = opts.lookPage,
 		noSearch = opts.search == false,
+		sectionList = opts.sectionList == true,
 		boxes = opts.boxes == true,
 		-- The window's own palette: its colors over the kit's, or the kit's.
 		colors = type(opts.colors) == "table" and setmetatable(opts.colors, { __index = BASE }) or BASE,
