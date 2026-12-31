@@ -323,13 +323,13 @@ end
 
 -- The pages BagsNasty's window shows too, in order.
 PYB.PAGES = {
-	{ key = "swap", icon = "Interface\\Icons\\INV_Misc_Bag_10",
+	{ key = "swap", icon = PYB.MEDIA .. "page-swap",
 		label = L["Swap window"], subtitle = L["Bags full? Swap your cheapest junk for the loot."],
 		build = BuildSwap, db = DB },
-	{ key = "offer", icon = "Interface\\Icons\\INV_Misc_Coin_02",
+	{ key = "offer", icon = PYB.MEDIA .. "trash",
 		label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
 		build = BuildOffer, db = DB, pinned = { height = STRIP_H, build = BuildStrip } },
-	{ key = "never", icon = "Interface\\Icons\\INV_Shield_06",
+	{ key = "never", icon = PYB.MEDIA .. "page-lock",
 		label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
 		build = BuildNever, db = DB },
 }
@@ -349,7 +349,7 @@ PYB.OWN_PAGES = { PYB.GROUP }
 for _, def in ipairs(PYB.PAGES) do
 	PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = def
 end
-PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general", icon = "Interface\\Icons\\INV_Misc_Book_09",
+PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general", icon = PYB.MEDIA .. "page-commands",
 	label = PYB.OwnButton() and L["Minimap, log & commands"] or L["Commands"],
 	subtitle = PYB.OwnButton() and L["The minimap button, the log and what PackYerBags works with."] or nil,
 	build = BuildGeneral, db = DB }
