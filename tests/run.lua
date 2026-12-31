@@ -1725,6 +1725,12 @@ test("settings: a long page lists its sections in the menu, the one in view is m
 	ok(S.outline[2].active and not S.outline[1].active, "and it is marked")
 	S:Open("never")
 	eq(S.outlineUsed, 0, "gone on a page without sections")
+	-- A page whose first section repeats its name would show the same words twice in a row.
+	S:Open("swap")
+	eq(S.outlineUsed, 3, "listed again")
+	page.sections[1].label = page.def.label
+	S:LayoutNav()
+	eq(S.outlineUsed, 0, "not under a page whose first section has its name")
 end)
 
 test("settings: many addons at the foot of the menu wrap into rows under the version", function()

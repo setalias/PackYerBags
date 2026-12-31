@@ -105,7 +105,6 @@ local TAB_SIZE, TAB_TOP = 50, 42 -- a side tab at its largest; where the first o
 local POWER_ICON, POWER_BOX = 14, 30 -- a heading's power button: the icon drawn, and the square that takes the click
 local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lists several addons
 local PAGE_ICON, ICON_INSET = 18, 40 -- a page's own picture in the nav; where the names start in a nav with pictures
-local GUEST_STEP = 14 -- how much further in the pages under another addon's heading start
 local GRID_H, GRID_GAP = 28, 4 -- a tile of page:CheckGrid, and the room between two
 local BOX_GAP = 8 -- a section box: the room it leaves for the page's scroll thumb
 -- Font sizes, close to EllesmereUI's scale (ours read too large).
@@ -2302,12 +2301,11 @@ local function PageIcon(t, path)
 	end
 end
 
--- Where a page's name starts in the nav: further in when any page has a picture, so they line up, and a
--- step more for the pages under another addon's heading.
-function Window:NavInset(def)
-	for _, d in ipairs(self.defs) do
-		if d.icon then
-			return ICON_INSET + (def and def.guest and GUEST_STEP or 0)
+-- Where the page names start in the nav: further in when any page has a picture, so they all line up.
+function Window:NavInset()
+	for _, def in ipairs(self.defs) do
+		if def.icon then
+			return ICON_INSET
 		end
 	end
 	return 18
@@ -2345,20 +2343,20 @@ function Window:NavButton(nav, def)
 	b:SetScript("OnSizeChanged", Fit)
 	local headed = Headed(def)
 	local label = Text(b, headed and F.heading or F.nav, headed and C.gold or C.text)
-	label:SetPoint("LEFT", self:NavInset(def), 0)
+	label:SetPoint("LEFT", self:NavInset(), 0)
 	local icon
 	if def.icon then
 		icon = b:CreateTexture(nil, "ARTWORK")
 		PageIcon(icon, def.icon)
 		icon:SetSize(PAGE_ICON, PAGE_ICON)
-		icon:SetPoint("LEFT", self:NavInset(def) - 25, 0)
-	elseif not headed and self:NavInset(def) >= ICON_INSET then
+		icon:SetPoint("LEFT", self:NavInset() - 25, 0)
+	elseif not headed and self:NavInset() >= ICON_INSET then
 		-- Beside pages with pictures, a page without one gets a plain bullet, so the list stays even.
 		local bullet = b:CreateTexture(nil, "ARTWORK")
 		bullet:SetTexture(Kit.MEDIA .. "bullet")
 		bullet:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 0.75)
 		bullet:SetSize(8, 8)
-		bullet:SetPoint("CENTER", b, "LEFT", self:NavInset(def) - 25 + PAGE_ICON / 2, 0)
+		bullet:SetPoint("CENTER", b, "LEFT", self:NavInset() - 25 + PAGE_ICON / 2, 0)
 		b.bullet = bullet -- for tests
 	end
 	label:SetText(def.label)
@@ -2870,9 +2868,12 @@ function Window:CreateNav()
 	self:LayoutNav()
 end
 
--- True when the nav lists page's sections: it has several and is long enough to scroll.
+-- True when the nav lists page's sections: it has several, is long enough to scroll, and the first is not
+-- just the page's own name again.
 function Window.HasOutline(_, page)
-	return #page.sections >= 2 and MostScroll(page.scroll, page.content) > 0
+	local first = ShownSections(page)[1]
+	return #page.sections >= 2 and not (first and first.label == page.def.label)
+		and MostScroll(page.scroll, page.content) > 0
 end
 
 -- Entry i of the section list under the open page, made the first time it is needed:
@@ -2992,7 +2993,7 @@ function Window:LayoutNav()
 					e.page = listed
 					e.section = section
 					e.label:SetText(section.label)
-					local inset = self:NavInset(it.def)
+					local inset = self:NavInset()
 					e.tick:SetPoint("LEFT", inset + 2, 0)
 					e.label:SetPoint("LEFT", inset + 12, 0)
 					e.label:SetPoint("RIGHT", -8, 0)
