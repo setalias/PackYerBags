@@ -14,6 +14,9 @@ end
 
 -- Swap window: when it opens, how it looks, and the game's own loot window.
 local function BuildSwap(page)
+	page:Buttons({ { L["Preview swap"], 120, function()
+		PYB.Preview()
+	end } })
 	page:Section(L["When it opens"])
 	page:Toggle("makeRoom", L["Also for quest rewards, mail, trades, rolls and purchases"],
 		L["Frees a slot, then you try again."])
@@ -73,9 +76,6 @@ local function BuildSwap(page)
 			PYB.Recount()
 		end,
 		tostring)
-	page:Buttons({ { L["Preview swap"], 120, function()
-		PYB.Preview()
-	end } })
 	page:Text(L["Delete & Loot key: Key Bindings > AddOns > %s."]:format(PYB.standalone and "PackYerBags" or "BagsNasty"))
 	page:Section(L["The game's loot window"])
 	page:Toggle("lootMove", L["Drag the game's loot window"], L["By its title. It opens where you left it."])
@@ -123,8 +123,73 @@ local function ScaleMenu(page, label, note, key, optional)
 	end, L["Needs Pawn"], PawnOn)
 end
 
+-- The strip pinned to the top of "What can be offered": what your bags would give up now, the first to go
+-- at the left. It asks the same rules as the swap window, so every switch on the page shows here at once.
+local strip = { slots = {} }
+PYB.strip = strip -- for tests
+local STRIP_H, STRIP_SLOTS, STRIP_SLOT = 78, 10, 36
+
+-- Fills the strip. Bags are not read in combat: it keeps what it shows until the page refreshes after.
+local function PaintStrip()
+	if not strip.frame or Kit.InCombat() then
+		return
+	end
+	local list = PYB.Candidates({ family = 0, value = 0 })
+	local fit = math.floor(((tonumber((strip.frame:GetWidth())) or 0) - 20 + 4) / (STRIP_SLOT + 4))
+	for i, s in ipairs(strip.slots) do
+		local c = i <= fit and list[i] or nil
+		s.itemID = c and c.itemID or nil
+		s:SetShown(c ~= nil)
+		if c then
+			s.icon:SetTexture(c.icon or Kit.ItemIcon(c.itemID))
+			s.count:SetText((c.count or 1) > 1 and c.count or "")
+		end
+	end
+	strip.title:SetText(#list > 0 and L["Your bags now, first to go at the left"] or L["Your bags now"])
+	strip.none:SetText(#list == 0 and (PYB.HeldBack() or L["Nothing in your bags can be offered."]) or "")
+end
+
+-- Builds the strip.
+local function BuildStrip(frame)
+	local C = Kit.COLORS
+	Kit.Tex(frame, C.row):SetAllPoints()
+	strip.frame, strip.slots = frame, {}
+	strip.title = Kit.Text(frame, 11, C.dim)
+	strip.title:SetPoint("TOPLEFT", 10, -8)
+	strip.none = Kit.Text(frame, 12, C.text)
+	strip.none:SetPoint("TOPLEFT", 10, -38)
+	for i = 1, STRIP_SLOTS do
+		local s = CreateFrame("Button", nil, frame)
+		s:SetSize(STRIP_SLOT, STRIP_SLOT)
+		s:SetPoint("TOPLEFT", 10 + (i - 1) * (STRIP_SLOT + 4), -30)
+		Kit.Tex(s, C.box):SetAllPoints()
+		s.icon = s:CreateTexture(nil, "ARTWORK")
+		s.icon:SetPoint("TOPLEFT", 2, -2)
+		s.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+		s.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		s.count = Kit.Text(s, 11, C.text)
+		s.count:SetPoint("BOTTOMRIGHT", -3, 3)
+		Kit.Outline(s, C.border)
+		s:SetScript("OnEnter", function()
+			if s.itemID then
+				GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+				GameTooltip:SetItemByID(s.itemID)
+				GameTooltip:Show()
+			end
+		end)
+		s:SetScript("OnLeave", function()
+			GameTooltip:Hide()
+		end)
+		strip.slots[i] = s
+	end
+	frame:SetScript("OnSizeChanged", PaintStrip)
+end
+
 -- What can be offered: gear by quality and the other kinds of items.
 local function BuildOffer(page)
+	page:Add({ refresh = PaintStrip, place = function(y)
+		return y
+	end })
 	page:Section(L["Gear"])
 	page:ToggleRow(L["Quality"], L["Never epic or better, upgrades, equipment sets or looks you haven't collected."], {
 		{ "gear0", "|cff9d9d9d" .. L["Grey"] .. "|r" },
@@ -259,11 +324,14 @@ end
 
 -- The pages BagsNasty's window shows too, in order.
 PYB.PAGES = {
-	{ key = "swap", label = L["Swap window"], subtitle = L["Bags full? Swap your cheapest junk for the loot."],
+	{ key = "swap", icon = "Interface\\Icons\\INV_Misc_Bag_10",
+		label = L["Swap window"], subtitle = L["Bags full? Swap your cheapest junk for the loot."],
 		build = BuildSwap, db = DB },
-	{ key = "offer", label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
-		build = BuildOffer, db = DB },
-	{ key = "never", label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
+	{ key = "offer", icon = "Interface\\Icons\\INV_Misc_Coin_02",
+		label = L["What can be offered"], subtitle = L["Nothing is deleted until you press Delete & Loot."],
+		build = BuildOffer, db = DB, pinned = { height = STRIP_H, build = BuildStrip } },
+	{ key = "never", icon = "Interface\\Icons\\INV_Shield_06",
+		label = L["Never offer"], subtitle = L["Items the swap window never shows, or keeps a few of."],
 		build = BuildNever, db = DB },
 }
 
@@ -282,7 +350,7 @@ PYB.OWN_PAGES = { PYB.GROUP }
 for _, def in ipairs(PYB.PAGES) do
 	PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = def
 end
-PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general",
+PYB.OWN_PAGES[#PYB.OWN_PAGES + 1] = { key = "general", icon = "Interface\\Icons\\INV_Misc_Book_09",
 	label = PYB.OwnButton() and L["Minimap, log & commands"] or L["Commands"],
 	subtitle = PYB.OwnButton() and L["The minimap button, the log and what PackYerBags works with."] or nil,
 	build = BuildGeneral, db = DB }

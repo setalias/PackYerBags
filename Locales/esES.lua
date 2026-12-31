@@ -242,4 +242,7 @@ ns.PYB.AddLocale("esES", {
 	["Wider shows more of each name. Or drag the window's corner sideways."] = "Más ancho muestra más de cada nombre. O arrastra la esquina de la ventana hacia un lado.",
 	["How many items from your bags the window shows. Or drag its corner up or down."] = "Cuántos objetos de tus bolsas muestra la ventana. O arrastra su esquina hacia arriba o abajo.",
 	["Always sell"] = "Vender siempre",
+	["Your bags now, first to go at the left"] = "Tus bolsas ahora, lo primero en irse a la izquierda",
+	["Your bags now"] = "Tus bolsas ahora",
+	["Nothing in your bags can be offered."] = "No hay nada en tus bolsas que se pueda ofrecer.",
 })

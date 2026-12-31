@@ -288,6 +288,32 @@ test("settings: the gear quality row saves each quality", function()
 	eq(ns.PYB.db.gear2, true, "green turned on")
 end)
 
+test("settings: the offer page shows what your bags would give up now", function()
+	local st = Mock.DefaultState()
+	local ns = Mock.Login(st)
+	local list = {}
+	ns.PYB.Candidates = function()
+		return list
+	end
+	ns.PYB.OpenSettings("offer")
+	eq(ns.PYB.strip.none.text, "Nothing in your bags can be offered.", "an empty strip says so")
+	eq(ns.PYB.strip.slots[1].shown, false)
+	list = { { itemID = 11, icon = 1, count = 5 }, { itemID = 12, icon = 2, count = 1 } }
+	ns.PYB.strip.frame.GetWidth = function()
+		return 500
+	end
+	ns.PYB.settings:Refresh()
+	eq(ns.PYB.strip.slots[1].itemID, 11, "the first to go comes first")
+	eq(ns.PYB.strip.slots[1].count.text, 5)
+	eq(ns.PYB.strip.slots[2].count.text, "", "no count on a single item")
+	eq(ns.PYB.strip.slots[3].shown, false)
+	eq(ns.PYB.strip.none.text, "")
+	st.combat = true
+	list = {}
+	ns.PYB.settings:Refresh()
+	eq(ns.PYB.strip.slots[1].itemID, 11, "bags are not read in combat")
+end)
+
 test("/pyb on|off, minimap, log and help", function()
 	local ns = Mock.Login(Mock.DefaultState())
 	SlashCmdList.PACKYERBAGS("off")

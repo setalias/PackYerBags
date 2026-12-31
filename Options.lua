@@ -23,6 +23,7 @@ function PYB.Settings()
 			onError = PYB.Fault,
 			version = Kit.Version(PYB.ADDON),
 			suite = "PackYerBags",
+			boxes = true,
 		})
 		PYB.watchers[#PYB.watchers + 1] = function()
 			PYB.settings:Refresh()
