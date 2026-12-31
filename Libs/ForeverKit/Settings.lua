@@ -103,6 +103,7 @@ local MAX_HITS = 60
 local BAR_H, CARD_H, SIDE_X, SIDE_W, BODY_X, EDGE_X = 32, 60, 6, 214, 226, 6
 local TAB_SIZE, TAB_TOP = 50, 42 -- a side tab at its largest; where the first one starts
 local POWER_ICON, POWER_BOX = 14, 30 -- a heading's power button: the icon drawn, and the square that takes the click
+local ICON_ALPHA = 0.8 -- the pictures in the nav, quieter than the names beside them
 local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lists several addons
 local PAGE_ICON, ICON_INSET = 18, 40 -- a page's own picture in the nav; where the names start in a nav with pictures
 local GRID_H, GRID_GAP = 28, 4 -- a tile of page:CheckGrid, and the room between two
@@ -2385,7 +2386,7 @@ function Window:NavButton(nav, def)
 		local c = (on or headed) and C.gold or (off and C.dim or C.text)
 		label:SetTextColor(c[1], c[2], c[3], headed and (off and 0.45 or 1) or (off and 0.6 or 1))
 		if icon then
-			icon:SetAlpha(off and 0.4 or 1)
+			icon:SetAlpha(off and 0.35 or ICON_ALPHA)
 			icon:SetDesaturated(off and true or false)
 		end
 		if chevron then
@@ -2775,7 +2776,7 @@ function Window:PaintHeads()
 			it.heading:SetTextColor(c[1], c[2], c[3])
 			if it.head.icon then
 				local on = not it.group.power or PowerOn(it.group)
-				it.head.icon:SetAlpha(on and 1 or 0.4)
+				it.head.icon:SetAlpha(on and ICON_ALPHA or 0.35)
 				it.head.icon:SetDesaturated(not on)
 			end
 		end
