@@ -631,8 +631,7 @@ local CLASS_WEAPON, SUBCLASS_FISHING_POLE = 2, 20
 -- for any other item. Tools are listed by hand (Engine.TOOLS); every fishing pole is one.
 function Engine.ToolLine(item)
 	local line = Engine.TOOLS[item.itemID]
-	if not line and item.classID == CLASS_WEAPON and item.subclassID == SUBCLASS_FISHING_POLE
-		and not Engine.PROTECTED[item.itemID] then
+	if not line and item.classID == CLASS_WEAPON and item.subclassID == SUBCLASS_FISHING_POLE then
 		line = Data.TOOL_POLE
 	end
 	return line

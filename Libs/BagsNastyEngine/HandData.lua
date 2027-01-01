@@ -392,11 +392,7 @@ Data.KEPT_FOR = {
 	[16768] = RARE, -- Furbolg Medicine Pouch
 	[9452] = RARE, -- Hydrocane
 	[19979] = FISHING, -- Hook of the Master Angler
-	[19970] = FISHING, -- Arcanite Fishing Pole
 	[19972] = FISHING, -- Lucky Fishing Hat
-	[19022] = REWARD, -- Nat Pagle's Extreme Angler FC-5000
-	[12709] = SKINNING, -- Finkle's Skinner
-	[19901] = SKINNING, -- Zulian Slicer
 	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
 	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
 	[274444] = PVP, -- Greater Insignia of the Horde
@@ -446,8 +442,19 @@ Data.TOOLS = {
 	[285281] = HAMMER, -- Arcanite Blacksmith Hammer
 	[6219] = ENGINEER, -- Arclight Spanner
 	[10498] = ENGINEER, -- Gyromatic Micro-Adjustor
+	-- The prize versions of a tool are tools too, with their own line.
+	[19970] = FISHING, -- Arcanite Fishing Pole
+	[19022] = REWARD, -- Nat Pagle's Extreme Angler FC-5000
+	[12709] = SKINNING, -- Finkle's Skinner
+	[19901] = SKINNING, -- Zulian Slicer
+	-- What a campfire takes: the flint stays, a fire burns one wood.
+	[4471] = "Lights a campfire to cook on.", -- Flint and Tinder
+	[4470] = "A campfire burns one each time.", -- Simple Wood
+	-- Grey, so it would read Sell as junk. Its use is not checked in game.
+	[271965] = "A jewelcrafting tool.", -- Jewelcrafting Chisel
 }
 -- Any other fishing pole (weapon class 2, subclass 20) is a tool too, with this line.
+-- A pole with a line of its own is listed above.
 Data.TOOL_POLE = POLE
 
 -- A quest reward no quest needs, with a word on why it might matter, said in place of "Keep it if
