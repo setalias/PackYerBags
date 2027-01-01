@@ -1418,6 +1418,17 @@ test("Without BagsNasty its engine runs inside PackYerBags: a new item waits for
 	eq(ChoiceIDs(ns), "850,804", "offered after the scan")
 end)
 
+test("Without BagsNasty too, profession tools are never offered", function()
+	local state = Mock.DefaultState()
+	Mock.Put(state, 0, 1, 850, 1, DULL)
+	for i, tool in ipairs({ { 2901, "Mining Pick" }, { 5956, "Blacksmith Hammer" }, { 6256, "Fishing Pole" } }) do
+		Mock.Put(state, 0, 1 + i, tool[1], 1, { name = tool[2], quality = 1, sellPrice = 2, classID = 2,
+			subclassID = 14, maxStack = 1, equipLoc = "INVTYPE_WEAPONMAINHAND" })
+	end
+	local ns = FullBags(state, 900, BILL)
+	eq(ChoiceIDs(ns), "850", "the tools are worth less, and stay")
+end)
+
 -- QuestieDB with four quests: 2001 done (asks for 7001), 2002 in the log (asks for 7002), 2003
 -- started by 7003 (not done), 2004 done (its item 7004 summons a creature).
 local function QuestState()

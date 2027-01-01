@@ -370,6 +370,15 @@ local PVP = "Your PvP trinket."
 local AV = "Earned in Alterac Valley. Each rank builds on the last."
 local FISHING = "A fishing prize you can't buy."
 local SKINNING = "Raises your skinning skill. A rare drop."
+-- Profession tools: white, worth a few copper and linked to no quest, so nothing else speaks for
+-- them and the swap window would offer them first. Names and "Serves as a ..." lines checked against
+-- Wowhead's Forever tooltips (2027-01-01).
+local POLE = "You need a pole to fish."
+local PICK = "Miners need it to mine."
+local KNIFE = "Skinners need it to skin."
+local HAMMER = "Blacksmiths need it to forge."
+local ENGINEER = "Engineers need it to build."
+local ROD = "Enchanters need it to enchant."
 Data.KEPT_FOR = {
 	[19141] = "Removes bleeds. Worth holding on to.", -- Luffa
 	-- Student Fodder: an instant heal and class resource, then more healing over 12 seconds (Trail
@@ -399,7 +408,26 @@ Data.KEPT_FOR = {
 	[19901] = SKINNING, -- Zulian Slicer
 	[9149] = "Alchemists need it to transmute.", -- Philosopher's Stone
 	[15846] = "Leatherworkers need it to refine Deeprock Salt.", -- Salt Shaker
-	[16207] = "Enchanters need it to enchant.", -- Runed Arcanite Rod
+	[6218] = ROD, -- Runed Copper Rod
+	[6339] = ROD, -- Runed Silver Rod
+	[11130] = ROD, -- Runed Golden Rod
+	[11145] = ROD, -- Runed Truesilver Rod
+	[16207] = ROD, -- Runed Arcanite Rod
+	[6256] = POLE, -- Fishing Pole
+	[6365] = POLE, -- Strong Fishing Pole
+	[6366] = POLE, -- Darkwood Fishing Pole
+	[6367] = POLE, -- Big Iron Fishing Pole
+	[12225] = POLE, -- Blump Family Fishing Pole
+	[285094] = POLE, -- Ravaged Fishing Pole
+	[2901] = PICK, -- Mining Pick
+	[7005] = KNIFE, -- Skinning Knife
+	[269716] = KNIFE, -- Keen Skinning Knife
+	[287069] = KNIFE, -- Yeti Skinner
+	[5956] = HAMMER, -- Blacksmith Hammer
+	[285280] = HAMMER, -- Mithril Blacksmith Hammer
+	[285281] = HAMMER, -- Arcanite Blacksmith Hammer
+	[6219] = ENGINEER, -- Arclight Spanner
+	[10498] = ENGINEER, -- Gyromatic Micro-Adjustor
 	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
 	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
 	[274444] = PVP, -- Greater Insignia of the Horde

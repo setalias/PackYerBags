@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The swap window no longer offers your profession tools: fishing poles, mining picks, blacksmith hammers, skinning knives, engineering tools and enchanting rods. They are worth a few copper, so they used to come up first.
+
 ## 1.9.1
 
 ### Changed
