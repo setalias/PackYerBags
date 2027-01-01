@@ -38,6 +38,7 @@ ns.PYB.AddLocale("deDE", {
 	["BagsNasty is still checking your bags. One moment."] = "BagsNasty prüft noch deine Taschen. Einen Moment.",
 	["BagsNasty says Keep"] = "BagsNasty sagt Behalten",
 	["BagsNasty says Maybe"] = "BagsNasty sagt Vielleicht",
+	["BagsNasty says Tool"] = "BagsNasty sagt Werkzeug",
 	["BagsNasty says Use"] = "BagsNasty sagt Benutzen",
 	["BagsNasty's built-in PackYerBags is switched off: this addon runs it now. Update BagsNasty to get rid of the old copy."] = "Das eingebaute PackYerBags von BagsNasty ist ausgeschaltet: Jetzt übernimmt dieses Addon. Aktualisiere BagsNasty, um die alte Kopie loszuwerden.",
 	["BagsNasty's minimap button opens PackYerBags."] = "Der Minikarten-Button von BagsNasty öffnet PackYerBags.",

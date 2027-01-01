@@ -11,7 +11,7 @@
 -- Anything on BagsNasty's Always sell list is offered first, like junk.
 -- Never: gear Pawn calls an upgrade, equipment set pieces, looks not yet collected, materials
 -- that still give skill points, bags, gems, recipes, quivers, keys, pets, mounts, holiday
--- items, locked items, items with no vendor price, anything BagsNasty says to Keep, Use or
+-- items, locked items, items with no vendor price, anything BagsNasty says to Keep, Tool, Use or
 -- Maybe or has not judged yet, quest starters, quest items BagsNasty did not call Trash or
 -- Sell, anything marked to always keep, and anything on the never-offer list (right-click an
 -- item in the window). Delete & Loot checks all of it again.
@@ -58,7 +58,7 @@ local CLASS_MISC = 15
 -- BagsNasty verdicts that mean "get rid of it" -> the kind of offer (PYB.KIND).
 local DUMP = { DISCARD = "TRASH", VENDOR = "SELL" }
 -- Verdicts that mean "hold on to it": never offered -> why not (PYB.WHY).
-local HOLD = { KEEP = "HOLD_KEEP", USE = "HOLD_USE", REVIEW = "HOLD_MAYBE" }
+local HOLD = { KEEP = "HOLD_KEEP", TOOL = "HOLD_TOOL", USE = "HOLD_USE", REVIEW = "HOLD_MAYBE" }
 
 -- Why an item is not offered: PYB.Eligible's codes and what the log and window say for each.
 PYB.WHY = {
@@ -68,6 +68,7 @@ PYB.WHY = {
 	KEPT = L["always keep"],
 	WAITING = L["BagsNasty has not checked it yet"],
 	HOLD_KEEP = L["BagsNasty says Keep"],
+	HOLD_TOOL = L["BagsNasty says Tool"],
 	HOLD_USE = L["BagsNasty says Use"],
 	HOLD_MAYBE = L["BagsNasty says Maybe"],
 	QUEST_STARTER = L["starts a quest"],
