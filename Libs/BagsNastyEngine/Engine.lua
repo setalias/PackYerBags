@@ -6,7 +6,7 @@
 --
 -- Rules add reason codes. A reason can propose an action and can veto getting rid of the item.
 -- After all rules ran, vetoes remove VENDOR and DISCARD, and the most protective action left
--- wins: KEEP > USE > REVIEW > VENDOR > DISCARD. A new rule can only add a proposal or a veto, so
+-- wins: KEEP > TOOL > USE > REVIEW > VENDOR > DISCARD. A new rule can only add a proposal or a veto, so
 -- it cannot weaken an existing protection. Items no rule speaks to get no verdict (action nil):
 -- BagsNasty judges quest items and plain junk, not gear, consumables or materials.
 --
@@ -27,7 +27,7 @@ local _, ns = ...
 local Engine = {}
 ns.Engine = Engine
 
-Engine.ORDER = { "KEEP", "USE", "REVIEW", "VENDOR", "DISCARD" }
+Engine.ORDER = { "KEEP", "TOOL", "USE", "REVIEW", "VENDOR", "DISCARD" }
 local RANK = {}
 for i, action in ipairs(Engine.ORDER) do
 	RANK[action] = i
@@ -55,6 +55,7 @@ Engine.RETIRED = Data.RETIRED
 Engine.HAND = Data.HAND
 Engine.PROTECTED = Data.PROTECTED
 Engine.KEPT_FOR = Data.KEPT_FOR
+Engine.TOOLS = Data.TOOLS
 Engine.QUEST_GEAR = Data.QUEST_GEAR
 Engine.REWARD_NOTES = Data.REWARD_NOTES
 Engine.TURNIN_REWARD_NOTES = Data.TURNIN_REWARD_NOTES
@@ -285,6 +286,8 @@ Engine.REASONS = {
 	USER_PROTECTED = { action = "KEEP", veto = true, confidence = "High" },
 	USER_REVIEW = { action = "REVIEW", veto = true, confidence = "High" },
 	PROTECTED_ITEM = { action = "KEEP", veto = true, confidence = "High" },
+	-- a profession tool (Engine.ToolLine): its own verdict, never sold, thrown away or swapped out
+	PROFESSION_TOOL = { action = "TOOL", veto = true, confidence = "High" },
 	QUEST_LOG_OBJECTIVE = { action = "KEEP", veto = true, confidence = "High" },
 	ACTIVE_QUEST_REQUIRED = { action = "KEEP", veto = true, confidence = "High" },
 	REPEATABLE_QUEST = { action = "KEEP", veto = true, confidence = "Medium" },
@@ -622,7 +625,20 @@ local function QuestDataMissing(result, ctx)
 	return false
 end
 
--- Step 1: what the player set, items that always stay, and the quest log itself. An objective
+local CLASS_WEAPON, SUBCLASS_FISHING_POLE = 2, 20
+
+-- The why line of a profession tool (a mining pick, a fishing pole, a blacksmith hammer), or nil
+-- for any other item. Tools are listed by hand (Engine.TOOLS); every fishing pole is one.
+function Engine.ToolLine(item)
+	local line = Engine.TOOLS[item.itemID]
+	if not line and item.classID == CLASS_WEAPON and item.subclassID == SUBCLASS_FISHING_POLE
+		and not Engine.PROTECTED[item.itemID] then
+		line = Data.TOOL_POLE
+	end
+	return line
+end
+
+-- Step 1: what the player set, profession tools, items that always stay, and the quest log itself. An objective
 -- naming this item keeps it, even for a quest QuestieDB does not know (Forever's own quests).
 -- Returns the quest log entry that asks for the item, or nil.
 local function PlayerAndLogRules(result, item, ctx)
@@ -634,6 +650,10 @@ local function PlayerAndLogRules(result, item, ctx)
 	end
 	if Engine.PROTECTED[item.itemID] then
 		Add(result, "PROTECTED_ITEM")
+	end
+	result.tool = Engine.ToolLine(item)
+	if result.tool then
+		Add(result, "PROFESSION_TOOL")
 	end
 	local logged = NameMatch(ctx, item)
 	if logged then

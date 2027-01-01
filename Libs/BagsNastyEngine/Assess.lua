@@ -14,13 +14,14 @@ local _, ns = ...
 local Assess = {}
 ns.Assess = Assess
 
--- What the player reads. The engine's codes stay KEEP, USE, REVIEW, VENDOR, DISCARD.
+-- What the player reads. The engine's codes stay KEEP, TOOL, USE, REVIEW, VENDOR, DISCARD.
 -- Translated where the host addon has a translation table (ns.L).
 local L = ns.L or setmetatable({}, { __index = function(_, k)
 	return k
 end })
 Assess.LABELS = {
 	KEEP = L["Keep"],
+	TOOL = L["Tool"],
 	USE = L["Use"],
 	REVIEW = L["Maybe"],
 	VENDOR = L["Sell"],
@@ -30,6 +31,7 @@ Assess.LABELS = {
 -- Tooltip colors per verdict (r, g, b).
 Assess.COLORS = {
 	KEEP = { 0.4, 0.85, 0.4 },
+	TOOL = { 0.76, 0.8, 0.88 }, -- steel
 	USE = { 0.35, 0.75, 1 },
 	REVIEW = { 1, 0.82, 0 },
 	VENDOR = { 0.85, 0.65, 0.4 },

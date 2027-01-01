@@ -370,15 +370,6 @@ local PVP = "Your PvP trinket."
 local AV = "Earned in Alterac Valley. Each rank builds on the last."
 local FISHING = "A fishing prize you can't buy."
 local SKINNING = "Raises your skinning skill. A rare drop."
--- Profession tools: white, worth a few copper and linked to no quest, so nothing else speaks for
--- them and the swap window would offer them first. Names and "Serves as a ..." lines checked against
--- Wowhead's Forever tooltips (2027-01-01).
-local POLE = "You need a pole to fish."
-local PICK = "Miners need it to mine."
-local KNIFE = "Skinners need it to skin."
-local HAMMER = "Blacksmiths need it to forge."
-local ENGINEER = "Engineers need it to build."
-local ROD = "Enchanters need it to enchant."
 Data.KEPT_FOR = {
 	[19141] = "Removes bleeds. Worth holding on to.", -- Luffa
 	-- Student Fodder: an instant heal and class resource, then more healing over 12 seconds (Trail
@@ -406,8 +397,35 @@ Data.KEPT_FOR = {
 	[19022] = REWARD, -- Nat Pagle's Extreme Angler FC-5000
 	[12709] = SKINNING, -- Finkle's Skinner
 	[19901] = SKINNING, -- Zulian Slicer
-	[9149] = "Alchemists need it to transmute.", -- Philosopher's Stone
-	[15846] = "Leatherworkers need it to refine Deeprock Salt.", -- Salt Shaker
+	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
+	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
+	[274444] = PVP, -- Greater Insignia of the Horde
+	[274445] = PVP, -- Greater Insignia of the Alliance
+}
+-- The same line for a class it reads differently for: [itemID] = { [class] = "one short why line" }.
+Data.KEPT_FOR_CLASS = {
+	-- Student Fodder gives a class without mana its own resource (amount not seen in game yet).
+	[216619] = {
+		WARRIOR = "Heals about 1,550 over 12 sec, plus rage.\nSave it for an elite or an ambush.",
+		ROGUE = "Heals about 1,550 over 12 sec, plus energy.\nSave it for an elite or an ambush.",
+	},
+}
+-- Profession tools, a verdict of their own (Tool): never sold, thrown away or offered for a swap,
+-- and not a quest item either. White, worth a few copper and linked to no quest, so nothing else
+-- speaks for them. [itemID] = one short why line. Names and "Serves as a ..." lines checked against
+-- Wowhead's Forever tooltips (2027-01-01). Left out on purpose: 285279 (its text says it can't
+-- smith) and 276203 (a polearm).
+local POLE = "You need a pole to fish."
+local PICK = "Miners need it to mine."
+local KNIFE = "Skinners need it to skin."
+local HAMMER = "Blacksmiths need it to forge."
+local ENGINEER = "Engineers need it to build."
+local ROD = "Enchanters need it to enchant."
+local ALCHEMIST = "Alchemists need it to transmute."
+local SALT = "Leatherworkers need it to refine Deeprock Salt."
+Data.TOOLS = {
+	[9149] = ALCHEMIST, -- Philosopher's Stone
+	[15846] = SALT, -- Salt Shaker
 	[6218] = ROD, -- Runed Copper Rod
 	[6339] = ROD, -- Runed Silver Rod
 	[11130] = ROD, -- Runed Golden Rod
@@ -428,19 +446,10 @@ Data.KEPT_FOR = {
 	[285281] = HAMMER, -- Arcanite Blacksmith Hammer
 	[6219] = ENGINEER, -- Arclight Spanner
 	[10498] = ENGINEER, -- Gyromatic Micro-Adjustor
-	[11020] = "Grows Morrowgrain, again and again.", -- Evergreen Pouch
-	[5462] = "A one of a kind toy. Gone for good if deleted.", -- Dartol's Rod of Transformation
-	[274444] = PVP, -- Greater Insignia of the Horde
-	[274445] = PVP, -- Greater Insignia of the Alliance
 }
--- The same line for a class it reads differently for: [itemID] = { [class] = "one short why line" }.
-Data.KEPT_FOR_CLASS = {
-	-- Student Fodder gives a class without mana its own resource (amount not seen in game yet).
-	[216619] = {
-		WARRIOR = "Heals about 1,550 over 12 sec, plus rage.\nSave it for an elite or an ambush.",
-		ROGUE = "Heals about 1,550 over 12 sec, plus energy.\nSave it for an elite or an ambush.",
-	},
-}
+-- Any other fishing pole (weapon class 2, subclass 20) is a tool too, with this line.
+Data.TOOL_POLE = POLE
+
 -- A quest reward no quest needs, with a word on why it might matter, said in place of "Keep it if
 -- you use it.": [itemID] = "one short line". The verdict stays Maybe, the player decides.
 Data.REWARD_NOTES = {
